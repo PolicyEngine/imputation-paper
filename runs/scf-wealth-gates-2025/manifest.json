@@ -1,0 +1,37 @@
+{
+  "experiment": "within_survey_gate_check",
+  "task": "scf_wealth",
+  "scf_year": 2025,
+  "rows_used": 4360,
+  "row_cap_applied": false,
+  "predictors": [
+    "age",
+    "hhsex",
+    "edcl",
+    "married",
+    "kids",
+    "income",
+    "wageinc"
+  ],
+  "targets": [
+    "debt",
+    "networth"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "methods": [
+    "populace_fit",
+    "populace_fit_unweighted"
+  ],
+  "gate_loss": "weighted mean negative log-probability of each donor row's own sign class, after the first and the last boosting round"
+}

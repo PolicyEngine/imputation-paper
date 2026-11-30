@@ -40,14 +40,19 @@ too often, is reproduced by a synthetic test. It is not measured in these
 runs, which record the size of a miss and not its sign. Methods that donate
 or resample observed values hold the zero share without a gate. On the
 population view's joint metrics every gates-off row sits within one floor
-standard deviation of its gated counterpart.
+standard deviation of its gated counterpart. At production scale the gated
+counterpart is the full estimator, whose sign gate for net worth failed on
+most splits (Section~\ref{sec:results-harness}). With gates that converge
+its AUC is 1.2 points below the gates-off row's, and 1.4 on the 2025 wave,
+on every seed, which is still within one floor standard deviation.
 
 \paragraph{Chaining.} Chaining matters where the targets must satisfy a
 relationship among themselves, and there most of its effect comes from that
 relationship. In the two-target task the unchained ablation stays within
 half a floor standard deviation of the full estimator. Fitting four
 balance-sheet items independently costs 5.8 AUC points (4.9 on the 2025
-wave). When each item is imputed on its own, each has the right
+wave), and 7.3 and 7.0 against the estimator with gates that converge
+(Section~\ref{sec:results-harness}). When each item is imputed on its own, each has the right
 distribution, but for a given household the imputed net worth no longer
 equals the imputed assets minus the imputed debt. A metric that looks at one
 variable at a time cannot detect that, because nothing is wrong with any one
@@ -61,7 +66,9 @@ Computing net worth from three independently imputed components removes the
 about half a floor standard deviation and holds on all ten paired seeds. On
 this balance sheet, computing net worth from the identity did better than
 having the forests learn it as a fourth chained target, by 1.7 points (0.8
-floor standard deviations; 2.5 points on the 2025 wave).
+floor standard deviations; 2.5 points on the 2025 wave). That gap came from
+the sign gate for net worth, which failed on most splits. With gates that
+converge it is 0.2 points, and 0.4 on the 2025 wave.
 
 Where the data do not call for a design choice, keeping it on costs little.
 On the 2022 wave the unweighted ablation is slightly ahead on the \scf{}
@@ -94,7 +101,10 @@ points). At production scale it is lower by 0.7 and 1.6 points as specified,
 and by 2.4 and 3.3 with net worth derived. Those margins run from a third of
 the floor's seed-to-seed standard deviation to one and a half times it, and
 on the 2025 wave at scale the nearest-neighbour hot deck's AUC is the lower
-of the two by 0.3 points. The constrained hot deck, which has the best
+of the two by 0.3 points. The figures as specified at scale include the
+failure of the sign gate for net worth. With gates that converge the full
+estimator's AUC is lower than the two hot decks' by 2.2 and 3.1 points, and
+by 1.8 and 3.3 on the 2025 wave, on every seed. The constrained hot deck, which has the best
 marginal fit on several within-survey columns, was not run on the population
 view, so its joint scores are unknown.
 
@@ -226,8 +236,30 @@ by up to \rep{units:forest-max} percent (Appendix~\ref{app:scf2025}), which
 is the size of some differences read above. And at production scale the full
 estimator's AUC varies more across seeds than any other non-OLS row's (a
 standard deviation of 0.026, and 0.048 on the 2025 wave, against 0.015 or
-less). One seed in each wave accounts for most of that (0.829 and 0.889),
-and we have not examined why.
+less). One seed in each wave accounts for most of that (0.829 and 0.889).
+The cause is the sign gate for net worth, described next.
+
+\paragraph{The sign gate for net worth at production scale.} In the
+production-scale profile the estimator's sign gate for net worth fails on
+most donor splits. Its training loss rose on 8 of the ten splits on the 2022
+wave and on 6 on the 2025 wave (Section~\ref{sec:results-harness}). The full
+estimator's rows of Tables~\ref{tab:harness-scale}
+and~\ref{tab:harness-scale-2025} are what the pinned package produces, and
+they include that failure. Its AUC there is 1.5 and 2.1 points higher than
+with gates that converge. The unweighted ablation's rows include it too, on
+7 and 4 splits, and the unchained ablation's row on one split of the 2022
+wave. We changed no figure. Where a production-scale comparison uses the
+full estimator's AUC, we read the same comparison for the net-worth-derived
+variant, which fits no gate for net worth.
+
+The failure is frequent only where net worth is drawn after the items it is
+the sum of, which the production stack does not do. It also occurred on one
+of the twenty production-scale splits of the unchained ablation, which draws
+net worth as a single target on the predictors alone. It did not occur in
+the minimal profile or in the within-survey tasks. We did not check the
+production stack's own gate. The gates that converge are a diagnostic
+variant with two settings of our choosing, and we did not tune them or test
+others.
 
 \paragraph{Single imputation.} We evaluate single imputations
 distributionally and do not propagate imputation uncertainty in the
@@ -257,8 +289,9 @@ comparison with matching changes.
 an explanation: the unweighted ablation's lower classifier AUC in all four
 combinations of profile and wave; the \microimpute{} forest's q99 ratio,
 which is nearer 1 than the full estimator's; the shortfall at the 99th
-percentile that the full estimator shares with two hot decks; the one seed
-in each wave with a much higher AUC at production scale; the interaction of
+percentile that the full estimator shares with two hot decks; the failure
+of the sign gate for net worth on one split of the unchained ablation, whose
+gate is given the predictors alone; the interaction of
 gating and chaining on the dividend zero share; and the part of the fall in
 the q90 ratio on the 2025 wave that re-basing does not account for.
 

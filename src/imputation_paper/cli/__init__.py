@@ -185,6 +185,46 @@ def main(argv: list[str] | None = None) -> int:
         "--runs-dir", type=Path, default=Path("runs"), help="Runs root."
     )
 
+    gate_check = subcommands.add_parser(
+        "gate-check",
+        help="Rerun the SCF->CPS experiment's estimator fits and record "
+        "whether each sign gate converged (needs the methods extra).",
+    )
+    gate_check.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Run directory (default depends on --profile and --scf-year).",
+    )
+    gate_check.add_argument(
+        "--profile",
+        default="populace-scale",
+        choices=("minimal", "populace-scale"),
+        help="The harness profile whose fits are rerun.",
+    )
+    gate_check.add_argument(
+        "--task",
+        default=None,
+        choices=("scf_wealth", "cps_components"),
+        help="Check a within-survey task's gates on the sweep's splits "
+        "instead of the SCF->CPS experiment's.",
+    )
+    gate_check.add_argument(
+        "--arms",
+        nargs="*",
+        default=None,
+        help="Arms to run (default: every arm the task allows).",
+    )
+    gate_check.add_argument(
+        "--seeds", type=int, default=10, help="Number of SCF donor/holdout splits."
+    )
+    gate_check.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF donor wave: 2022 (the paper's) or 2025 (the replication wave).",
+    )
+
     pinball_weighting = subcommands.add_parser(
         "pinball-weighting",
         help="Within-SCF pinball loss as coded and with weighted imputed "
@@ -261,6 +301,23 @@ def main(argv: list[str] | None = None) -> int:
         from imputation_paper.cli.replication import make_hotdeck_reuse
 
         return make_hotdeck_reuse(out=args.out, runs_dir=args.runs_dir)
+    if args.command == "gate-check":
+        from imputation_paper.cli.gates import run_gate_check, run_task_gate_check
+
+        if args.task is not None:
+            return run_task_gate_check(
+                task=args.task,
+                out=args.out,
+                n_seeds=args.seeds,
+                scf_year=args.scf_year,
+            )
+        return run_gate_check(
+            out=args.out,
+            arms=args.arms,
+            n_seeds=args.seeds,
+            profile=args.profile,
+            scf_year=args.scf_year,
+        )
     if args.command == "pinball-weighting":
         from imputation_paper.cli.replication import make_pinball_weighting
 
