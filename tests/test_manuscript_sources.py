@@ -84,3 +84,32 @@ def test_availability_statement_quotes_the_registered_input_hashes():
     assert len(quoted) == 4, quoted
     for prefix in quoted:
         assert any(digest.startswith(prefix) for digest in registered), prefix
+
+
+def test_generative_ai_statement_and_methods_name_the_same_models():
+    # The journal asks for a statement on the use of generative AI and for a
+    # description in the Methods section with each model's name and version.
+    # The two must name the same models.
+    import re
+
+    methods = (ROOT / "paper" / "sections" / "methodology.tex").read_text()
+    statement = DISCLOSURES.read_text().split(
+        r"\section*{Use of generative AI and AI-assisted technologies}"
+    )
+    assert len(statement) == 2
+    paragraph = methods.split(r"\paragraph{Use of generative AI.}")
+    assert len(paragraph) == 2
+
+    def models(text: str) -> set[str]:
+        flat = " ".join(text.split())
+        found = set(re.findall(r"GPT-[0-9]+(?:\.[0-9]+)?", flat))
+        for family, version in re.findall(
+            r"Claude (Fable|Opus) ([0-9]+(?:\.[0-9]+)?)", flat
+        ):
+            found.add(f"Claude {family} {version}")
+        return found
+
+    named = models(statement[1])
+    assert named == models(paragraph[1])
+    assert len(named) == 5
+    assert "full responsibility" in " ".join(statement[1].split())
