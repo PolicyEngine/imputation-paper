@@ -24,6 +24,7 @@ runs/**
 !runs/*/harness_long.csv
 !runs/*/skipped.csv
 !runs/*/manifest.json
+!runs/*/gates_long.csv
 demo-run/
 results/
 benchmarks/results/

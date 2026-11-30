@@ -1,0 +1,33 @@
+{
+  "experiment": "within_survey_gate_check",
+  "task": "cps_components",
+  "scf_year": null,
+  "rows_used": 20000,
+  "row_cap_applied": true,
+  "predictors": [
+    "age",
+    "is_female",
+    "employment_income"
+  ],
+  "targets": [
+    "interest_income",
+    "dividend_income"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "methods": [
+    "populace_fit",
+    "populace_fit_unweighted"
+  ],
+  "gate_loss": "weighted mean negative log-probability of each donor row's own sign class, after the first and the last boosting round"
+}

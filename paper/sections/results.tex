@@ -275,7 +275,8 @@ AUC 0.496 and 0.499), and its q99 ratio of 1.10 shows how much a
 separates only OLS from the rest: every other row, the unconditional
 marginal draw included, lies within 0.002 of the full estimator in the
 minimal profile and within 0.008 at production scale. Four findings follow,
-and then a note on the top of the distribution.
+then a paragraph on the estimator's sign gate for net worth, which fails at
+production scale, and a note on the top of the distribution.
 
 \paragraph{Fitting without weights fails in the tail, and only the tail
 metrics capture it.} The unweighted ablation ties the full estimator on the
@@ -333,10 +334,12 @@ fourth chained target. Both gaps are under one floor standard deviation
 (0.6 and 0.8), which the rule of Appendix~\ref{app:scf2025} calls a tie.
 Paired by seed, each holds on all ten seeds. On the 2025 wave the gaps are
 1.0 and 2.5 points (0.5 and 1.3 floor standard deviations), on ten and nine
-seeds. Gating does not register on the joint metrics of
+seeds. The second of these gaps comes from the sign gate for net worth,
+as shown below. Gating does not register on the joint metrics of
 either profile: every gates-off row sits within one floor standard
 deviation of its gated counterpart (at scale, AUC 0.758 chained and 0.831
-unchained, against 0.761 and 0.819).
+unchained, against 0.761 and 0.819). At scale the chained comparison also
+changes with gates that converge, as shown below.
 
 \paragraph{The classifier catches the draw that ignores the predictors.}
 The unconditional marginal draw gives every household a value from the
@@ -394,7 +397,85 @@ nearest-neighbour hot deck as specified, and sits 2.4 points below it once
 net worth is derived (0.744 against 0.768), so that both files' balance
 sheets add up. Each of these margins is of the order of one floor standard
 deviation (0.023 and 0.021). On the 2025 wave the gaps to the weighted
-random hot deck are 2.5 and 1.2 points as specified.
+random hot deck are 2.5 and 1.2 points as specified. The figures as
+specified at scale include the failure of the sign gate described next, so
+the comparison with net worth derived is the one we read there.
+
+\paragraph{The sign gate for net worth fails on most splits at production
+scale.} The estimator's sign gate for a target is a classifier that predicts
+whether the target is negative, zero or positive
+(Section~\ref{sec:estimator}). A fit of that classifier that converges ends
+with a lower training loss than it had after its first boosting round. At
+production scale the gate for net worth often does not. Its loss ended above
+that first value on 8 of the ten donor splits on the 2022 wave and on 6 on
+the 2025 wave (Table~\ref{tab:gates}). We say that the gate's loss rose on
+those splits.
+
+In this profile net worth is drawn after the three items it is the sum of,
+and its gate is given them, so the gate's inputs almost determine the sign.
+The unweighted ablation's gate is given the same inputs, and its loss rose
+on 7 and 4 splits. Where the gate is given less, its loss seldom rose. In
+the unchained ablation, whose gate is given the predictors alone, it rose on
+one split of the 2022 wave and on none of the 2025 wave. It rose on none in
+the minimal profile, where the gate is given the predictors and debt, and on
+none in the within-survey \scf{} and \cps{} tasks. The gates of the three
+components converged on every split.
+
+\begin{table}[p]
+\caption{The sign gate for net worth in the production-scale profile}\label{tab:gates}
+\centering
+{\tablefont Panel A: 2022 wave}\\[2pt]
+\generatedtable{gates}\\[10pt]
+{\tablefont Panel B: 2025 wave}\\[2pt]
+\generatedtable{gates_2025}
+\tablenote{%
+Notes: The population-view experiment in its production-scale profile, on the ten donor splits of Tables~\ref{tab:harness-scale} and~\ref{tab:harness-scale-2025}. Classifier AUC is the joint classifier test of those tables. The rows for the full estimator, its unweighted and unchained ablations and the net-worth-derived variant repeat the AUC printed there. Negative share is the weighted share of receivers given negative net worth, and the top row gives that share in the \scf{} holdout. Cells are means over the splits, with the standard deviation in parentheses. Loss rose counts the splits on which the training loss of the gate for net worth ended above its value after the first boosting round. The net-worth-derived variant fits no such gate. In the rows marked gates that converge, every gate is given its weights divided by their mean and scikit-learn's \texttt{l2\_regularization} is set to 1, with nothing else changed. Those rows are a diagnostic variant and not the estimator the paper evaluates. No cell is bold, because the table describes one failure and does not rank methods. These runs were made after the 2025 replication had been scored.}
+\end{table}
+
+A gate whose loss rose assigns signs poorly. On the 2022 wave the full
+estimator gives negative net worth to 11.2 percent of receivers on average,
+with a standard deviation of 8.0 points across splits and a largest value
+of 32 percent. The holdout has 7.2 percent, with a standard deviation of
+0.7. The classifier test captures this. The split with 32 percent is the
+one with an AUC of 0.829. On the 2025 wave the largest share is 47 percent,
+on the split with an AUC of 0.889.
+
+To see the estimator's figures without this failure, we reran it with gates
+that converge. Each gate is given its weights divided by their mean, and
+scikit-learn's \texttt{l2\_regularization} is set to 1. The forests, the
+seeds, the chaining and the draw are unchanged. This is a diagnostic variant
+and not the estimator the paper evaluates, and it was run after the 2025
+replication had been scored. With it no gate's loss rose on any split. On
+the 2022 wave the share of negative net worth is 6.9 percent, with a
+standard deviation of 0.4, and the AUC is 0.746 against 0.761 as shipped. On
+the eight splits where the loss had risen the AUC is 1.9 points lower than
+as shipped, and on the other two it is the same. On the 2025 wave the AUC
+is 0.736 against 0.757.
+
+The tables and the findings above keep the figures as shipped, because they
+are what the pinned package produces. Five statements above use the full
+estimator's production-scale AUC, and each reads differently with gates
+that converge.
+
+Three of them are about the estimator's own design choices. First,
+computing net worth from the identity and learning it as a fourth chained
+target now score alike. The gap of 1.7 points, and 2.5 on the 2025 wave,
+falls to 0.2 and 0.4, so the gap came from the gate. Second, fitting the
+four targets independently costs 7.3 points of AUC, and 7.0 on the 2025
+wave, where the figures as shipped give 5.8 and 4.9. Third, gating now
+shows on the joint metrics. The gates-off row's AUC is 1.2 points above
+that of the estimator with gates that converge, and 1.4 on the 2025 wave,
+on all ten seeds of each wave. Both gaps are still within one floor
+standard deviation (0.6 and 0.7).
+
+The other two are comparisons. Fourth, the hot decks' AUC is further above
+the estimator's. The nearest-neighbour hot deck's is 2.2 points above and
+the weighted random hot deck's 3.1, and 1.8 and 3.3 on the 2025 wave, on all
+ten seeds of each wave. These margins are close to those against the
+net-worth-derived variant, 2.4 and 3.3 points on the 2022 wave. Fifth, the
+unweighted ablation's AUC stays the lower of the two when both have gates
+that converge, by 0.5 points on each wave and on nine and eight of the ten
+seeds. The figures as shipped give 0.7 and 2.2 points.
 
 \paragraph{The top of the distribution.} The full estimator understates the
 top of the wealth distribution: its imputed net-worth q99 is 0.70 of the

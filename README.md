@@ -102,6 +102,35 @@ recorded in that run's `skipped.csv`: the net-worth-derived variants outside
 the production-scale profile, and the constrained hot deck on the population
 view, where its assignment problem is too large.
 
+### The net-worth sign gate at production scale
+
+In the production-scale profile net worth is drawn after the three items it
+is the sum of, and the estimator's sign gate for net worth does not converge
+on most donor splits. `imp gate-check` reruns the experiment's estimator fits
+and records, for every sign gate, its training loss after the first and the
+last boosting round. Its arms are the estimator and its unweighted ablation,
+each as shipped and with gates that converge (weights divided by their mean
+and `l2_regularization=1`), the unchained ablation, and the variant that
+computes net worth from its components. With `--task` it records the gates of
+a within-survey task on the sweep's splits.
+
+```bash
+export OMP_NUM_THREADS=1
+uv run imp gate-check --profile populace-scale                  # runs/scf-to-cps-gates-scale
+uv run imp gate-check --profile populace-scale --scf-year 2025  # runs/scf-to-cps-gates-scale-2025
+uv run imp gate-check --profile minimal                         # runs/scf-to-cps-gates
+uv run imp gate-check --profile minimal --scf-year 2025         # runs/scf-to-cps-gates-2025
+uv run imp gate-check --task scf_wealth                         # runs/scf-wealth-gates
+uv run imp gate-check --task scf_wealth --scf-year 2025         # runs/scf-wealth-gates-2025
+uv run imp gate-check --task cps_components                     # runs/cps-components-gates
+uv run imp tables                                               # gates.tex, gates_2025.tex
+```
+
+The gates that converge are a diagnostic variant. They are not a registered
+method and not the estimator the paper evaluates. A test checks that every
+registered arm scores exactly as in the committed harness runs. These runs
+were made after the 2025 replication had been scored.
+
 ## Installing the estimator on its own
 
 The estimator is one package in the
