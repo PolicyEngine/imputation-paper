@@ -346,3 +346,26 @@ results tables are generated from the sweep artifacts by the repository's
 command line; no result is hand-entered. Where a method is unavailable or a
 metric undefined for a task, the cell is reported as absent rather than
 omitted.
+
+\paragraph{Use of generative AI.} The code and the text of this study were
+written with an AI coding assistant, Claude Code (Anthropic). The models
+were Claude Fable 5 in July and August 2026, Claude Fable 5.1 in September,
+Claude Opus 5.5 in October and November, and Claude Fable 5.2 in November.
+The repository's history records the assistant on each commit. At the
+authors' direction the assistant wrote and revised the data loaders, the
+adapters that run each method, the metrics and the table generators. It ran
+the experiments and the diagnostic analyses, and it drafted and revised the
+manuscript. It also wrote the \LaTeX{} source of the schematic in
+Figure~\ref{fig:harness}, which is a drawing of the design and shows no
+data. The package that implements the estimator was developed with the same
+assistant. One review of the 2025 replication was produced with GPT-6.1
+(OpenAI), and its points were then addressed in the repository.
+
+No generative model takes part in any method evaluated here. The results do
+not depend on a prompt either. The code that produces every table is
+committed, with the run files it reads and with pinned package versions, so
+the tables can be regenerated without the assistant. Three things check the
+assistant's work. The repository's tests run on every change. The rules for
+the 2025 replication were committed before any 2025 run
+(Appendix~\ref{app:scf2025}). And the authors reviewed the code, the runs
+and the text.
