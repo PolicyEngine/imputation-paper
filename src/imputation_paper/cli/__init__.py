@@ -170,6 +170,40 @@ def main(argv: list[str] | None = None) -> int:
         help="Run directory to write manifest.json into.",
     )
 
+    receiver_check = subcommands.add_parser(
+        "receiver-check",
+        help="Rerun the SCF->CPS experiment's fits with SCF holdout households "
+        "as receivers, beside the CPS ones (needs the methods extra).",
+    )
+    receiver_check.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Run directory (default depends on --profile and --scf-year).",
+    )
+    receiver_check.add_argument(
+        "--profile",
+        default="minimal",
+        choices=("minimal", "populace-scale"),
+        help="The harness profile whose fits are rerun.",
+    )
+    receiver_check.add_argument(
+        "--methods",
+        nargs="*",
+        default=None,
+        help="Registry keys to run (default: the estimator, the two hot decks "
+        "that share its shortfall, and the weighted marginal draw).",
+    )
+    receiver_check.add_argument(
+        "--seeds", type=int, default=10, help="Number of SCF donor/holdout splits."
+    )
+    receiver_check.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF donor wave: 2022 (the paper's) or 2025 (the replication wave).",
+    )
+
     hotdeck_reuse = subcommands.add_parser(
         "hotdeck-reuse",
         help="Measure hot-deck donor reuse in the population view, both waves "
@@ -257,6 +291,16 @@ def main(argv: list[str] | None = None) -> int:
         from imputation_paper.cli.replication import make_population_checks
 
         return make_population_checks(out=args.out)
+    if args.command == "receiver-check":
+        from imputation_paper.cli.receivers import run_receiver_check
+
+        return run_receiver_check(
+            out=args.out,
+            methods=args.methods,
+            n_seeds=args.seeds,
+            profile=args.profile,
+            scf_year=args.scf_year,
+        )
     if args.command == "hotdeck-reuse":
         from imputation_paper.cli.replication import make_hotdeck_reuse
 
