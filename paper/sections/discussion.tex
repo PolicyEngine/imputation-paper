@@ -27,9 +27,10 @@ that ignores the weights learns nearly the same conditional distributions.
 We infer this from the null result and did not test it directly. An analyst
 cannot always know in advance which of the two situations a survey is in,
 which is the argument for making the weighted fit the default and the
-unweighted fit an explicit request. The weighted fit has a cost of its own
-on the population view, where it understates the 99th percentile and the
-unweighted fit overstates it.
+unweighted fit an explicit request. On the population view the weighted
+fit's imputed 99th percentile is below the holdout's, which
+Section~\ref{sec:results-harness} traces to the receivers, and the
+unweighted fit's is above it.
 
 \paragraph{Gating.} Within the estimator, the gates are what keep the share
 of zeros right. With its gates off, the estimator misses the dividend zero
@@ -163,16 +164,22 @@ once belongs to the harness's own development \citep{ghenis2026popdgp}.
 weight-proportional subsamples of 2,048 points per side. The classifier test
 and the tail metrics use all rows.
 
-\paragraph{The extreme tail.} The full estimator understates the extreme
-tail on the population view: its imputed net-worth q99 is 0.70 to 0.77 of
-the holdout's. On the 2022 wave the nearest-neighbour hot deck shows the
-same shortfall (0.75 to 0.76), the weighted random hot deck a larger one
-(0.52 to 0.60), and the unconditional marginal draw none (1.09 to 1.12). The
-cause is therefore not specific to forest draws, and this experiment does
-not isolate it. On the 2025 wave the estimator's ratio is 0.63 to 0.64, and
-donor reuse lifts the nearest-neighbour hot deck's to 2.85 at production
-scale. The full estimator's results are therefore not uniformly favourable,
-and the tail metrics are what show it.
+\paragraph{The extreme tail.} On the population view the full estimator's
+imputed net-worth q99 is 0.70 to 0.77 of the holdout's, and 0.63 to 0.64 on
+the 2025 wave. The shortfall is a limit of the experiment's receivers. With
+\scf{} holdout households as receivers the same fits give 1.05 to 1.11, and
+1.01 to 1.07 on the 2025 wave, and the \cps{} receivers' 99th percentile of
+income is 0.53 to 0.58 of the \scf{}'s (Section~\ref{sec:results-harness}).
+A method that conditions on income will give a \cps{} file a lower 99th
+percentile of net worth than the \scf{}'s. The q99 ratio on this view therefore measures the
+receiver file as well as the method, and it cannot be read as the method's
+error alone.
+
+The hot decks' ratios on this view mix that effect with errors of their
+own. With \scf{} receivers the nearest-neighbour hot deck's ratio is 1.44 to
+1.64 across the two waves, and donor reuse lifts its ratio on the population
+view to 2.85 at production scale on the 2025 wave. The weighted random hot
+deck's ratio is 0.74 to 0.90 with \scf{} receivers.
 
 \paragraph{Baselines as implemented.} The OLS and quantile-regression
 baselines are converted to samplers through a 99-level grid, which truncates
@@ -214,8 +221,11 @@ and the ASEC's in each income year's. Re-basing the 2022 donor to 2025
 dollars, with nothing else changed, lowers the full estimator's net-worth
 q90 ratio at production scale from 1.00 to 0.89
 (Appendix~\ref{app:scf2025}), so tail ratios on this view carry that offset.
-On the 2025 wave the ratio is \rep{scale-q90-candidate:2025}, and the
-re-basing accounts for part of that fall.
+On the 2025 wave the q90 ratio is \rep{scale-q90-candidate:2025}, and the
+re-basing accounts for part of that fall. The same re-basing lowers the full
+estimator's q99 ratio from 0.70 to 0.62 in the minimal profile and from 0.77
+to 0.67 at production scale, on every seed. Leaving the two surveys on
+different bases therefore hides part of the shortfall at the top.
 
 \paragraph{Variation outside the seeds.} Three sources of variation sit
 outside the seed-to-seed spread used throughout. Every \scf{} run uses the
@@ -256,8 +266,9 @@ comparison with matching changes.
 \paragraph{Results we have not explained.} Six results are reported without
 an explanation: the unweighted ablation's lower classifier AUC in all four
 combinations of profile and wave; the \microimpute{} forest's q99 ratio,
-which is nearer 1 than the full estimator's; the shortfall at the 99th
-percentile that the full estimator shares with two hot decks; the one seed
+which is nearer 1 than the full estimator's; the part of the weighted
+random hot deck's shortfall at the 99th percentile that remains with \scf{}
+receivers; the one seed
 in each wave with a much higher AUC at production scale; the interaction of
 gating and chaining on the dividend zero share; and the part of the fall in
 the q90 ratio on the 2025 wave that re-basing does not account for.
