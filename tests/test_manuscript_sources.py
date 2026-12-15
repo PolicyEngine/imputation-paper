@@ -112,4 +112,9 @@ def test_generative_ai_statement_and_methods_name_the_same_models():
     named = models(statement[1])
     assert named == models(paragraph[1])
     assert len(named) == 5
+    # The second provider's tools are named in both places as well.
+    for text in (statement[1], paragraph[1]):
+        flat = " ".join(text.split())
+        assert "GPT-6.1 Sol (OpenAI)" in flat
+        assert "OpenAI's Codex" in flat
     assert "full responsibility" in " ".join(statement[1].split())
