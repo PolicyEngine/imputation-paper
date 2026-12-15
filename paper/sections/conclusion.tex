@@ -43,23 +43,14 @@ production scale. The estimator's imputed 99th percentile of net worth is 23
 to 37 percent below the holdout's across the two waves.
 
 A direct test of conditional fit within each survey, added after the
-replication, separates the methods further. On a classifier that tries to
-tell imputed from true values given the predictors, the estimator is ahead
-of the weight-drawing hot deck on the \scf{} and behind it on the \cps{}. A
-constrained hot deck that does not use the weights has the best classifier
-score on all three tasks. It gives no donor's record to two receivers, which
-the test's four donors for each receiver allow, and with two uses per donor
-its score equals the estimator's on the \scf{}. On the \scf{} it also
-imputes 1.3 to 2.0 times the
-survey's total net worth, where the estimator imputes 0.98 to 1.00 times.
-On the population view, where its limit is six uses per donor, its 99th
-percentile of net worth is 4.9 to 8.4 times the holdout's.
-
-The estimator's weighted resample is drawn once per forest, and that has a
-cost of its own. With fixed donors, the imputed 99th percentile of net worth
-lay more than 25 percent from its typical value in 11 of 120 fits. It did so
-in none when the weights were sampled inside each tree, a variant that is
-not the estimator evaluated here.
+replication, is in Appendix~\ref{app:conditional}. Its classifier puts a
+constrained hot deck that does not use the weights first on all three tasks.
+That lead comes from the hot deck's limit of one use per donor, and with two
+uses its score equals the estimator's on the \scf{}. On the \scf{} the same
+hot deck imputes 1.3 to 2.0 times the survey's total net worth, where the
+estimator imputes 0.98 to 1.00 times. On the population view, where its
+limit is six uses per donor, its 99th percentile of net worth is 4.9 to 8.4
+times the holdout's.
 
 Marginal metrics rank an unconditional marginal draw first on \scf{} pinball
 loss as coded and tied for second of ten methods on the OpenML suite, while

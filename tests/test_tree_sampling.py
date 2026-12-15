@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,8 @@ from imputation_paper.methods import (
     list_methods,
 )
 
-RUNS = Path(__file__).resolve().parents[1] / "runs"
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = ROOT / "runs"
 PER_TREE = "populace_fit_per_tree"
 
 
@@ -171,3 +173,49 @@ def test_committed_stability_runs_have_every_cell(run: str) -> None:
     pd.testing.assert_frame_equal(
         summary, summarize(long), check_exact=False, rtol=1e-9
     )
+
+
+def test_the_limitation_quotes_the_committed_stability_runs() -> None:
+    """Section 6.4 states its counts in words, so they are pinned to the runs."""
+    far = {"populace_fit": 0, PER_TREE: 0}
+    fits = 0
+    for run in ("seed-stability", "seed-stability-2025"):
+        path = RUNS / run / "stability_summary.csv"
+        if not path.exists():
+            pytest.skip(f"{run} is not committed")
+        summary = pd.read_csv(path)
+        rows = summary[
+            (summary["kind"] == "refit")
+            & (summary["target"] == "networth")
+            & (summary["metric"] == "q99_ratio")
+        ].set_index("arm")
+        for arm in far:
+            far[arm] += int(rows.loc[arm, "far_from_median"])
+        fits += int(rows.loc["populace_fit", "repeats"])
+    assert far[PER_TREE] == 0
+    text = (ROOT / "paper" / "sections" / "discussion.tex").read_text()
+    limitation = " ".join(text.split())
+    assert f"in {far['populace_fit']} of the {fits} fits" in limitation
+    assert f"in none of {fits} fits of a variant" in limitation
+
+
+def _markdown_row(line: str) -> str:
+    cells = [
+        re.sub(r"\\textbf\{([^}]*)\}", r"**\1**", cell)
+        .replace(r"\quad -- ", "\u2013 ")
+        .replace("$W_1$", "W1")
+        .strip()
+        for cell in line.rstrip().removesuffix("\\\\").split("&")
+    ]
+    return "| " + " | ".join(cells) + " |"
+
+
+@pytest.mark.parametrize("panel", ["scf_wealth", "scf_wealth_2025", "cps_components"])
+def test_the_note_on_the_resample_repeats_the_generated_tables(panel: str) -> None:
+    """docs/resample-check.md prints the tables that the paper leaves out."""
+    note = (ROOT / "docs" / "resample-check.md").read_text()
+    table = (ROOT / "paper" / "tables" / f"resample_{panel}.tex").read_text()
+    rows = [line for line in table.splitlines() if "&" in line]
+    assert len(rows) == 5
+    for line in rows:
+        assert _markdown_row(line) in note

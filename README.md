@@ -131,8 +131,10 @@ uv run imp seed-stability --scf-year 2025   # runs/seed-stability-2025
 uv run imp tables
 ```
 
-`imp tables` writes the variant's table only if the control's rows are
-identical in the two run directories.
+`imp tables` writes the variant's tables only if the control's rows are
+identical in the two run directories. The paper states the result as one
+limitation and does not print those tables. The full account is in
+[`docs/resample-check.md`](docs/resample-check.md).
 
 ### Arms added after the first sweeps
 
