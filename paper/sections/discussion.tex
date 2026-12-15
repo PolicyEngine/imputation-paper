@@ -101,49 +101,22 @@ percentile of net worth is 4.9 to 8.4 times the holdout's, because its limit
 of six uses per donor there forces nearly even use of the donors
 (Section~\ref{sec:results-harness}).
 
-The direct test of conditional fit
-(Section~\ref{sec:results-conditional}) separates the methods more than
-those metrics do, and it does not give one order.
-
-Against the weighted random hot deck, which chooses donors by weight, the
-estimator is ahead on the \scf{} on both conditional measures. Its AUC is the
-lower in every seed of both waves (0.561 and 0.564 against 0.611 and 0.612),
-and its within-group distance on net worth is lower by a factor of 1.4. On
-the \cps{} the classifier puts the hot deck ahead (0.525 against 0.534), and
-the two are level in dollars.
-
-Against the constrained hot deck the two measures disagree on the \scf{}.
-The classifier finds the hot deck's values harder to tell from the truth
-(0.526 and 0.519). That lead comes from the hot deck's limit of one use per
-donor and not from closer matches: with two uses allowed, its AUC equals the
-estimator's (Section~\ref{sec:results-conditional}). In dollars the hot deck
-is behind. Its within-group
-distance on net worth is 2.9 and 1.6 times the estimator's, and its wealth
-total is 1.97 and 1.32 times the survey's, because it chooses donors without
-the weights from a sample in which wealthy households are over-represented.
-On the \cps{}, where the weights carry little information about the targets,
-it is ahead of the estimator on the classifier and level with it in dollars.
-
-The earlier metrics left open whether the methods were as close as they
-looked. The direct test shows that they differ. It does not say which method
-is better, because that depends on the use.
-The classifier gives every household the same say. The dollar measures are
-moved by the few households that hold most of the wealth. A file used to
-cost a policy that bears on wealth depends on totals and on the top of the
-distribution, which the dollar measures score. The classifier's order also
-depends on the test's split. Where donors outnumber receivers, a method that
-never repeats a donor scores best on it. A production file has many more
-receivers than donors, and no method that draws from donor records can avoid
-repeating them there. On the population view, where the constrained hot
-deck's limit is six uses per donor, its 99th percentile of net worth is 4.9
-to 8.4 times the holdout's.
-
-Two limits apply. The survey tasks have three to ten predictors and at most
-four targets, and no task here tests whether the comparison changes when
-there are more predictors and close donors become scarce. And the test was
-run with four donors for each receiver, which is what lets a limit of one
-use per donor hold. We ran one other limit and no other split
-(Section~\ref{sec:future}).
+Appendix~\ref{app:conditional} reports a direct test of conditional fit
+within each survey, added after the 2025 replication had been scored. A
+classifier tries to tell the receivers' true values from the imputed ones
+given the predictors, and an AUC of 0.5 means it cannot. The constrained hot
+deck comes closest on all three survey tasks, at 0.526 and 0.519 on the two
+\scf{} waves and 0.504 on the \cps{}, against the full estimator's 0.561,
+0.564 and 0.534. That lead comes from the hot deck's limit of one use per
+donor, which the test's four donors for each receiver allow, and not from
+closer matches. With two uses allowed, its AUC is level with the estimator's
+on the \scf{} (0.563 and 0.562) and behind it on the \cps{} (0.550). In
+dollars the order reverses on the \scf{}. The constrained hot deck chooses
+donors without the weights, and its imputed net worth adds up to 1.97 and
+1.32 times the survey's total, against the estimator's 0.98 and 1.00. The
+weighted random hot deck, which chooses donors by weight, is behind the
+estimator on the \scf{} on both measures and ahead of it on the \cps{}
+classifier (0.525 against 0.534).
 
 \subsection{What the evaluation shows}
 \label{sec:discussion-evaluation}
@@ -270,7 +243,8 @@ treatment.
 \label{sec:future}
 
 \paragraph{Other splits, and a second test of conditional fit.} The paired
-classifier test was run with one receiver for every four donors. With more
+classifier test of Appendix~\ref{app:conditional} was run with one receiver
+for every four donors. With more
 receivers than donors, every method that draws from donor records must
 repeat them, and the order of the methods on the test may change. We did not
 run that split. A proper score of each method's predictive distribution at
