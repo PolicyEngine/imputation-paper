@@ -45,7 +45,7 @@ methods = [
     # R's StatMatch), the classical data-fusion baseline.
     # Pinned to the packaging-fix commit (py-statmatch#12); repoint to a main
     # SHA once that PR merges.
-    "py-statmatch @ git+https://github.com/CosilicoAI/py-statmatch.git@094a242b9ecaafd08676b4b00d304c4116662dbf",
+    "py-statmatch @ git+https://github.com/PolicyEngine/py-statmatch.git@094a242b9ecaafd08676b4b00d304c4116662dbf",
 ]
 viz = [
     # Figures for the sweep. matplotlib exports vector PDF/SVG for LaTeX natively

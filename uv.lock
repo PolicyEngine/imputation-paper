@@ -379,7 +379,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.3" },
     { name = "populace-fit", marker = "extra == 'methods'", git = "https://github.com/PolicyEngine/populace.git?subdirectory=packages%2Fpopulace-fit&rev=b538d8a4ecac9f0bad33c4f8d27acc453e280624" },
     { name = "populace-frame", marker = "extra == 'methods'", git = "https://github.com/PolicyEngine/populace.git?subdirectory=packages%2Fpopulace-frame&rev=b538d8a4ecac9f0bad33c4f8d27acc453e280624" },
-    { name = "py-statmatch", marker = "extra == 'methods'", git = "https://github.com/CosilicoAI/py-statmatch.git?rev=094a242b9ecaafd08676b4b00d304c4116662dbf" },
+    { name = "py-statmatch", marker = "extra == 'methods'", git = "https://github.com/PolicyEngine/py-statmatch.git?rev=094a242b9ecaafd08676b4b00d304c4116662dbf" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "scipy", specifier = ">=1.13" },
 ]
@@ -880,7 +880,7 @@ wheels = [
 [[package]]
 name = "py-statmatch"
 version = "0.1.0"
-source = { git = "https://github.com/CosilicoAI/py-statmatch.git?rev=094a242b9ecaafd08676b4b00d304c4116662dbf#094a242b9ecaafd08676b4b00d304c4116662dbf" }
+source = { git = "https://github.com/PolicyEngine/py-statmatch.git?rev=094a242b9ecaafd08676b4b00d304c4116662dbf#094a242b9ecaafd08676b4b00d304c4116662dbf" }
 dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
