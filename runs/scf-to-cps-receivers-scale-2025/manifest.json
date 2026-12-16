@@ -1,0 +1,66 @@
+{
+  "experiment": "scf_to_cps_receiver_check",
+  "profile": "populace-scale",
+  "scf_year": 2025,
+  "receiver_asec_years": [
+    2023,
+    2024,
+    2025
+  ],
+  "shared_predictors": [
+    "age",
+    "hhsex",
+    "edcl",
+    "married",
+    "kids",
+    "income",
+    "wageinc",
+    "race",
+    "housecl",
+    "lf"
+  ],
+  "targets": [
+    "fin",
+    "nfin",
+    "debt",
+    "networth"
+  ],
+  "receiver_files": [
+    "cps",
+    "scf_holdout"
+  ],
+  "cps_receiver_rows": 20000,
+  "scf_holdout_copies": 20,
+  "scf_holdout_rows_first_split": 872,
+  "donor_rows": 4360,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "methods_requested": [
+    "populace_fit",
+    "statmatch_hotdeck",
+    "statmatch_rand_hotdeck",
+    "weighted_marginal"
+  ],
+  "income_column": "income",
+  "donor_input_provenance": {
+    "scf_year": 2025,
+    "file": "rscfp2025.dta",
+    "zip_sha256": "32dcf86be48b20fb5fd9e659f79fa22a4d9cccf456e44b6ca9b1329e9869bbeb",
+    "file_dollar_year": 2025,
+    "file_description": "SCF 2025 in 2025 dollars (rscfp2025.dta dated 2026-10-05), first release, served from 2026-10-09",
+    "dollar_year": 2025,
+    "rebase_factor": 1.0,
+    "url": "https://www.federalreserve.gov/econres/files/scfp2025s.zip",
+    "profile": "populace-scale"
+  }
+}

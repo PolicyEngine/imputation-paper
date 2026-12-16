@@ -24,6 +24,8 @@ runs/**
 !runs/*/harness_long.csv
 !runs/*/skipped.csv
 !runs/*/manifest.json
+!runs/*/receivers_long.csv
+!runs/*/receiver_income.csv
 demo-run/
 results/
 benchmarks/results/

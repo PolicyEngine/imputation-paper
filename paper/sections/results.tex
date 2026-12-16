@@ -396,18 +396,59 @@ sheets add up. Each of these margins is of the order of one floor standard
 deviation (0.023 and 0.021). On the 2025 wave the gaps to the weighted
 random hot deck are 2.5 and 1.2 points as specified.
 
-\paragraph{The top of the distribution.} The full estimator understates the
-top of the wealth distribution: its imputed net-worth q99 is 0.70 of the
-holdout's in the minimal profile and 0.77 at production scale. The
-nearest-neighbour hot deck, which donates observed values, shows the same
-shortfall (0.76 and 0.75), and the weighted random hot deck falls shorter
-still (0.52 and 0.60), while the unconditional marginal draw, which draws
-from the donor's weighted marginal without conditioning, sits near 1 (1.09
-and 1.12, against a floor of 1.10). The shortfall is therefore shared by a
-forest and two donation methods that all condition on the receiver's
-demographics, and this experiment does not isolate its cause. The random
-hot deck's ratios are higher (1.08 and 1.57). The control pair suggests
-that the weights lower the ratio, but we did not decompose it.
+\paragraph{The top of the distribution.} The full estimator's imputed
+net-worth q99 is 0.70 of the holdout's in the minimal profile and 0.77 at
+production scale. The nearest-neighbour hot deck, which donates observed
+values, shows the same shortfall (0.76 and 0.75), and the weighted random
+hot deck falls shorter still (0.52 and 0.60). The unconditional marginal
+draw, which does not use the receivers' predictors, sits near 1 (1.09 and
+1.12, against a floor of 1.10). The random hot deck's ratios are higher
+(1.08 and 1.57). The control pair suggests that the weights lower the
+ratio, but we did not decompose it.
+
+The full estimator's shortfall comes from the receivers and not from its
+draw. We reran the same fits with a second receiver file: the \scf{} holdout
+households of each split, described by the same shared predictors and
+carrying their \scf{} weights. Each holdout household appears twenty times,
+which makes the file about as large as the \cps{} one.
+Table~\ref{tab:receivers} gives the q99 ratio with each receiver file. With
+\scf{} receivers the full estimator's ratio is 1.05 in the minimal profile
+and 1.11 at production scale, near the floor's 1.10, and it is above its
+ratio with \cps{} receivers on every seed. These runs were made after the
+2025 replication had been scored.
+
+\begin{table}[p]
+\caption{Net-worth q99 ratio with \cps{} receivers and with \scf{} receivers}\label{tab:receivers}
+\centering
+{\tablefont Panel A: 2022 wave}\\[2pt]
+\generatedtable[2pt]{receivers}\\[10pt]
+{\tablefont Panel B: 2025 wave}\\[2pt]
+\generatedtable[2pt]{receivers_2025}
+\tablenote{%
+Notes: Each cell is the imputed weighted 99th percentile of net worth over the \scf{} holdout's, as a mean over ten donor splits with the standard deviation in parentheses. A ratio of 1 reproduces the holdout's 99th percentile. The \cps{} columns repeat the q99 ratios of Tables~\ref{tab:harness}, \ref{tab:harness-scale}, \ref{tab:harness-2025} and~\ref{tab:harness-scale-2025}. The \scf{} columns come from the same fits, which impute onto the \scf{} holdout households of each split under their \scf{} weights, each household appearing twenty times. No cell is bold, because the table compares two receiver files and does not rank the methods. These runs were made after the 2025 replication had been scored.}
+\end{table}
+
+The two receiver files differ in the distributions of their predictors. At
+the top of the income distribution the \cps{} receivers fall well short of
+the \scf{}. Their weighted 99th percentile of income is 0.54 of the
+\scf{}'s in the minimal profile and 0.53 at production scale. Of the \cps{}
+receivers, 0.2 and 0.1 percent have an income above the \scf{}'s 99th
+percentile, where 1 percent would match it. A method that conditions on
+income then gives the \cps{} file a lower 99th percentile of net worth than
+the \scf{}'s. The marginal draw does not, because it does not use income. On
+the 2022 wave the two surveys' dollar bases differ as
+well, which raises the ratio and so hides part of the shortfall
+(Section~\ref{sec:limitations}).
+
+The two hot decks' shortfalls are made up differently. With \scf{} receivers
+the nearest-neighbour hot deck's ratio is 1.52 and 1.64. Its matching
+leaves the weights out (Section~\ref{sec:ablations}), and it gives the top
+too much wealth, as the unweighted ablation does on this view. With \cps{}
+receivers that excess and the receivers' lower incomes pull the ratio in
+opposite directions. The
+weighted random hot deck stays below 1 with \scf{} receivers (0.81 and
+0.90), so part of its shortfall does not come from the receivers. We have
+not explained that part.
 
 Two baselines do better than the full estimator on the tail metrics. On
 net-worth $W_1$/sd the unconditional marginal draw is at the floor (0.014
@@ -418,7 +459,9 @@ full estimator's in both profiles and both waves (0.81 and 1.15; 0.70 and
 further than the 9th and 91st conditional percentiles.
 
 On the 2025 wave the full estimator and the weighted random hot deck fall
-short again (0.64 and 0.63; 0.46 and 0.52). At production scale the
+short again (0.64 and 0.63; 0.46 and 0.52). With \scf{} receivers the full
+estimator's ratio on that wave is 1.07 and 1.01, against a floor of 0.99,
+and the weighted random hot deck's is 0.74 and 0.77. At production scale the
 nearest-neighbour hot deck does not: donor reuse lifts its ratio to 2.85.
 Its minimal-profile mean of 1.10 comes from one seed, and the ratio is below
 1 on seven of the ten (Appendix~\ref{app:scf2025}). The tail metrics are

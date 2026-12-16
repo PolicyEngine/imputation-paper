@@ -77,6 +77,27 @@ py-statmatch (git). CI deliberately runs without it:
 the registry imports methods lazily, and sweeps record unavailable methods in
 `skipped.csv` rather than failing or silently dropping them.
 
+### SCF households as receivers
+
+In the SCF-to-CPS experiment the estimator's imputed 99th percentile of net
+worth is below the holdout's. `imp receiver-check` reruns the experiment's
+fits and imputes onto two receiver files: the CPS households, as `imp
+harness` does, and the SCF holdout households of each split. It also compares
+the two files' income distributions.
+
+```bash
+export OMP_NUM_THREADS=1
+uv run imp receiver-check --profile minimal                         # runs/scf-to-cps-receivers
+uv run imp receiver-check --profile populace-scale                  # runs/scf-to-cps-receivers-scale
+uv run imp receiver-check --profile minimal --scf-year 2025         # runs/scf-to-cps-receivers-2025
+uv run imp receiver-check --profile populace-scale --scf-year 2025  # runs/scf-to-cps-receivers-scale-2025
+uv run imp tables                                                   # receivers.tex, receivers_2025.tex
+```
+
+The first draw of each fit is the harness's own, and a test checks that the
+ratios with CPS receivers equal the committed harness runs'. These runs were
+made after the 2025 replication had been scored.
+
 ### Arms added after the first sweeps
 
 Seven methods joined the surface after the first sweeps were committed: the
