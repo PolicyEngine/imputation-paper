@@ -26,6 +26,7 @@ runs/**
 !runs/*/manifest.json
 !runs/*/receivers_long.csv
 !runs/*/receiver_income.csv
+!runs/*/gates_long.csv
 demo-run/
 results/
 benchmarks/results/
