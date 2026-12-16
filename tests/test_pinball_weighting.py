@@ -20,9 +20,11 @@ Hypothesis found the counterexample, minimized here: the weighted sample
 depending on whether the mass at 1 is two rows of weight (1, 2), of (2, 1),
 or one row. An interpolating weighted quantile depends on how tied mass is
 split into rows. The effect is confined to the interpolation step beside a
-tied block; over 200 random row orders of a 4,000-row sample with a quarter
-of its mass tied at zero it moved no decile-grid quantile by more than 1e-14.
-It is pre-existing, immaterial at the paper's sample sizes, and left alone.
+tied block. It is pre-existing and left alone.
+``test_row_order_does_not_move_the_decile_grid_beside_a_tied_block`` checks
+that it does not reach the decile grid at the sizes of the paper's receiver
+files: over 200 random row orders of a sample with a quarter of its mass tied
+at zero, no decile-grid quantile moves.
 
 The committed diagnostic (``runs/scf-pinball-weighting``) is checked cell by
 cell against the committed within-SCF sweeps.
@@ -126,6 +128,38 @@ def test_weights_change_the_reading_when_they_track_the_value() -> None:
     as_coded = metrics.weighted_pinball_loss(truth, truth, weights=weights)
     weighted = pinball_with_weighted_quantiles(truth, truth, weights)
     assert weighted < 0.5 * as_coded
+
+
+@pytest.mark.parametrize("rows", [920, 4000])
+def test_row_order_does_not_move_the_decile_grid_beside_a_tied_block(rows: int) -> None:
+    """The row-order effect of tied values stays off the decile grid.
+
+    The weighted quantile interpolates between rows, so how a tied block is
+    split into rows changes the one interpolation step beside it (module
+    docstring). That step is about one row's share of the weight wide. With a
+    quarter of the mass tied at zero it lies near the 25th percentile, away
+    from every decile level, so the quantiles the loss reads do not move. The
+    sizes are those of the paper's receiver files: about 920 rows in the
+    within-SCF task and 4,000 in the capped tasks.
+    """
+    rng = np.random.default_rng(0)
+    weights = rng.integers(1, 513, size=rows).astype(np.float64)
+    drawn = rng.lognormal(10, 2, size=rows)
+    drawn[np.cumsum(weights) <= 0.25 * weights.sum()] = 0.0
+    truth = rng.lognormal(10, 2, size=rows)
+    levels = np.asarray(metrics.DEFAULT_QUANTILE_GRID, dtype=np.float64)
+    quantiles = metrics._weighted_quantile(drawn, weights, levels)
+    loss = pinball_with_weighted_quantiles(truth, drawn, weights)
+    for _ in range(200):
+        order = rng.permutation(rows)
+        np.testing.assert_allclose(
+            metrics._weighted_quantile(drawn[order], weights[order], levels),
+            quantiles,
+            rtol=1e-12,
+        )
+        assert pinball_with_weighted_quantiles(
+            truth[order], drawn[order], weights[order]
+        ) == pytest.approx(loss, rel=1e-12)
 
 
 def test_committed_diagnostic_agrees_with_the_committed_sweeps() -> None:
