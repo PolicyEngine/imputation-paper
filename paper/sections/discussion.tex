@@ -79,10 +79,9 @@ uniform.
 \subsection{Comparison with matching}
 \label{sec:discussion-matching}
 
-The results do not show that the estimator outperforms a hot deck that uses
-the weights. On the metrics of this paper the two are level within noise,
-and the differences in the estimator's favour are about one floor standard
-deviation.
+No method is ahead on every measure. Whether the estimator or a hot deck
+does better depends on which hot deck it is, on the survey, and on whether
+the measure counts households or dollars.
 
 Within a survey, a hot deck that draws its donor among the nearest in
 proportion to weight equals the full estimator on marginal fit, where the
@@ -106,23 +105,29 @@ of the two by 0.3 points. The figures as specified at scale include the
 failure of the sign gate for net worth. With gates that converge the full
 estimator's AUC is lower than the two hot decks' by 2.2 and 3.1 points, and
 by 1.8 and 3.3 on the 2025 wave, on every seed. The constrained hot deck, which has the best
-marginal fit on several within-survey columns, was not run on the population
-view, so its joint scores are unknown.
+marginal fit on several within-survey columns, does not carry that over
+either. Its AUC on the population view is 0.6 to 2.5 points above the
+estimator's across the two profiles and waves, and its imputed 99th
+percentile of net worth is 4.9 to 8.4 times the holdout's, because its limit
+of six uses per donor there forces nearly even use of the donors
+(Section~\ref{sec:results-harness}).
 
-Two readings of this near-parity are possible, and the experiments do not
-separate them. The first is that the methods are close on these tasks. The
-survey tasks have three to ten predictors and at most four targets. Whether
-the estimator gains on a hot deck when there are more predictors, and close
-donors become scarce, is not tested by any task here. The second is that the
-metrics are weak where a difference would show. The within-survey metrics
-score each imputed variable on its own and say nothing about how it varies
-with the predictors. On the population view, every candidate carries the
-same demographic difference between the two surveys, which raises every
-candidate's AUC and leaves less room for the methods to differ: the full
-estimator's AUC is 0.73 and 0.76, against a sampling floor of 0.50. And
-energy distance separates only OLS from the rest. Conditional fit can be
-tested directly within a survey, where the receivers' true values are known
-(Section~\ref{sec:future}). We did not run that test.
+Appendix~\ref{app:conditional} reports a direct test of conditional fit
+within each survey, added after the 2025 replication had been scored. A
+classifier tries to tell the receivers' true values from the imputed ones
+given the predictors, and an AUC of 0.5 means it cannot. The constrained hot
+deck comes closest on all three survey tasks, at 0.526 and 0.519 on the two
+\scf{} waves and 0.504 on the \cps{}, against the full estimator's 0.561,
+0.564 and 0.534. That lead comes from the hot deck's limit of one use per
+donor, which the test's four donors for each receiver allow, and not from
+closer matches. With two uses allowed, its AUC is level with the estimator's
+on the \scf{} (0.563 and 0.562) and behind it on the \cps{} (0.550). In
+dollars the order reverses on the \scf{}. The constrained hot deck chooses
+donors without the weights, and its imputed net worth adds up to 1.97 and
+1.32 times the survey's total, against the estimator's 0.98 and 1.00. The
+weighted random hot deck, which chooses donors by weight, is behind the
+estimator on the \scf{} on both measures and ahead of it on the \cps{}
+classifier (0.525 against 0.534).
 
 \subsection{What the evaluation shows}
 \label{sec:discussion-evaluation}
@@ -220,10 +225,29 @@ view, and the targets were chosen to exercise its gates and chaining, while
 the baselines were not tuned to these tasks. The 2025 wave is the only
 \scf{} data that no design decision saw.
 
-\paragraph{Arms evaluated on part of the tasks.} The constrained hot deck
-took thirteen minutes per split at the population view's 20,000 receivers,
-against seconds for every other method, and was not run there. The gates are
-tested on targets whose sign classes are all common, not on a rare class.
+\paragraph{Gates on common sign classes only.} The gates are tested on
+targets whose sign classes are all common, not on a rare class.
+
+\paragraph{One resample per forest.} The estimator draws its weighted
+resample once for each forest, and a donor row that the resample leaves out
+is read by no tree (Section~\ref{sec:estimator}). On the \scf{} donor splits
+the resample is expected to keep 51 percent of the distinct donor rows, and
+7 percent of those above the weighted 99th percentile of net worth. The
+upper tail of one imputed file therefore depends on the estimator's seed. To
+measure that, we held a donor split of the population view's minimal profile
+fixed, imputed onto the same 20,000 \cps{} households, and refitted the
+estimator with twenty seeds, for three donor splits in each wave. The
+imputed 99th percentile of net worth lay more than 25 percent from its
+split's median in 11 of the 120 fits. It did so in none of 120 fits of a
+variant in which each tree samples the donor rows by weight and there is no
+one-off resample. That variant is a diagnostic and not the estimator
+evaluated here. Within a survey its paired classifier AUC
+(Appendix~\ref{app:conditional}) is 0.012 to 0.015 lower than the
+estimator's, and within 0.001 of the unweighted ablation's on two of the
+three survey tasks. The tables of this paper are means over seeds and splits, so
+they do not show the spread across seeds. A single production file carries
+it. The runs are in the paper's repository, with a longer account in
+\texttt{docs/resample-check.md}.
 
 \paragraph{Dollar basis.} The population view does not put the two surveys'
 incomes on a common dollar basis: the \scf{}'s are in survey-year dollars
@@ -281,13 +305,14 @@ treatment.
 \subsection{Open questions and future work}
 \label{sec:future}
 
-\paragraph{A direct test of conditional fit.} Within a survey the receivers'
-true values are known, so conditional fit can be scored directly: with a
-classifier that tries to tell receiver rows carrying their true values from
-the same rows carrying imputed ones, or with a proper score of each method's
-predictive distribution at each row. Either would show whether the
-near-parity between the estimator and the weighted random hot deck belongs
-to the methods or to the metrics used here.
+\paragraph{Other splits, and a second test of conditional fit.} The paired
+classifier test of Appendix~\ref{app:conditional} was run with one receiver
+for every four donors. With more
+receivers than donors, every method that draws from donor records must
+repeat them, and the order of the methods on the test may change. We did not
+run that split. A proper score of each method's predictive distribution at
+each receiver row would be a second direct test of conditional fit, and we
+did not run one.
 
 \paragraph{Harder tasks.} The survey tasks have three to ten predictors and
 at most four targets, and the donor and receiver are either the same survey
@@ -297,7 +322,9 @@ comparison with matching changes.
 
 \paragraph{Results we have not explained.} Six results are reported without
 an explanation: the unweighted ablation's lower classifier AUC in all four
-combinations of profile and wave; the \microimpute{} forest's q99 ratio,
+combinations of profile and wave on the population view, where we did not
+rerun the check of the one-off resample (Section~\ref{sec:limitations});
+the \microimpute{} forest's q99 ratio,
 which is nearer 1 than the full estimator's; the part of the weighted
 random hot deck's shortfall at the 99th percentile that remains with \scf{}
 receivers; the failure
@@ -306,8 +333,7 @@ gate is given the predictors alone; the interaction of
 gating and chaining on the dividend zero share; and the part of the fall in
 the q90 ratio on the 2025 wave that re-basing does not account for.
 
-\paragraph{Runs not made.} The constrained hot deck was not run on the
-population view, the subsample cap was not varied, and the fragility
+\paragraph{Runs not made.} The subsample cap was not varied, and the fragility
 diagnostic was not run on a cross-survey file, which is the setting that
 motivates it. No run uses the other four \scf{} implicates or the replicate
 weights, and the gates were not tested on a rare sign class. The zero-share

@@ -12,13 +12,18 @@ lookup. Each tree is grown until every leaf holds one or a few training
 rows, and the forest predicts for a new row from the target values of the
 training rows that share its leaves. Passing per-record weights to the
 forest when it is fitted can change where the trees
-split, but each stored training row still counts once when a value is read
-out, so the predicted distribution is not weighted. The estimator therefore
+split, but in the version of scikit-learn used here (1.8) each stored
+training row still counts once when a value is read out, so the predicted
+distribution is not weighted. The estimator therefore
 puts the weights into the data. Before each forest is grown, training rows
 are resampled with replacement with probability proportional to weight, so a
 household that stands for many others appears many times in the leaves.
 Draws from the fitted forest then follow the weighted conditional
-distribution. Resampling to undo an
+distribution. The resample is drawn once for each forest. Every tree of the
+forest then draws its own bootstrap sample from the resampled rows with
+equal probabilities, so a donor row that the resample leaves out is read by
+no tree (Section~\ref{sec:limitations} gives what that costs).
+Resampling to undo an
 unequal-probability design is an established device
 \citep{hinkins1997inverse, dong2014nonparametric}; Section~\ref{sec:background-weights}
 places this one in that literature.
@@ -192,7 +197,9 @@ $\lceil n_{\text{receivers}} / n \rceil$ receivers. The cap counts receivers,
 and the weights enter that assignment only to break exact ties in distance,
 in favour of the higher-weight donor. Its assignment problem is dense, and at the
 population view's 20,000 receivers one split took thirteen minutes against
-seconds for every other method, so it is run on the within-survey tasks only.
+seconds for every other method. It is skipped at that size by default, and
+we ran it on the population view once, with the size limit raised
+(Section~\ref{sec:results-harness}).
 
 \subsection{Joint metrics: the population-view harness}
 \label{sec:harness}
@@ -346,3 +353,7 @@ results tables are generated from the sweep artifacts by the repository's
 command line; no result is hand-entered. Where a method is unavailable or a
 metric undefined for a task, the cell is reported as absent rather than
 omitted.
+
+A direct test of conditional fit within each survey was added after the
+2025 replication had been scored. Its measures and results are in
+Appendix~\ref{app:conditional}.
