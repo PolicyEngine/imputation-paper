@@ -12,13 +12,18 @@ lookup. Each tree is grown until every leaf holds one or a few training
 rows, and the forest predicts for a new row from the target values of the
 training rows that share its leaves. Passing per-record weights to the
 forest when it is fitted can change where the trees
-split, but each stored training row still counts once when a value is read
-out, so the predicted distribution is not weighted. The estimator therefore
+split, but in the version of scikit-learn used here (1.8) each stored
+training row still counts once when a value is read out, so the predicted
+distribution is not weighted. The estimator therefore
 puts the weights into the data. Before each forest is grown, training rows
 are resampled with replacement with probability proportional to weight, so a
 household that stands for many others appears many times in the leaves.
 Draws from the fitted forest then follow the weighted conditional
-distribution. Resampling to undo an
+distribution. The resample is drawn once for each forest. Every tree of the
+forest then draws its own bootstrap sample from the resampled rows with
+equal probabilities, so a donor row that the resample leaves out is read by
+no tree (Section~\ref{sec:limitations} gives what that costs).
+Resampling to undo an
 unequal-probability design is an established device
 \citep{hinkins1997inverse, dong2014nonparametric}; Section~\ref{sec:background-weights}
 places this one in that literature.
@@ -192,7 +197,9 @@ $\lceil n_{\text{receivers}} / n \rceil$ receivers. The cap counts receivers,
 and the weights enter that assignment only to break exact ties in distance,
 in favour of the higher-weight donor. Its assignment problem is dense, and at the
 population view's 20,000 receivers one split took thirteen minutes against
-seconds for every other method, so it is run on the within-survey tasks only.
+seconds for every other method. It is skipped at that size by default, and
+we ran it on the population view once, with the size limit raised
+(Section~\ref{sec:results-harness}).
 
 \subsection{Joint metrics: the population-view harness}
 \label{sec:harness}
@@ -204,7 +211,7 @@ For the joint distribution we use the population-view harness of
 section summarizes what is needed to read the results; the framework's
 general treatment is in that work.
 
-\landscapefloat{figure}{The population-view harness}{fig:harness}{%
+\landscapefloat{figure}{The population-view experiment}{fig:harness}{%
 \fitwidth{\tablefont\input{figures/harness_schematic}}}{%
 Notes: Two surveys observe the same population. The Survey of Consumer
 Finances (\scf{}) records demographics and wealth, under a design that
@@ -230,30 +237,25 @@ The harness reports four metrics. Two of them compare every pair of points,
 which is costly on large samples. For those two, each sample larger than
 2,048 points is first reduced to 2,048 by a resample drawn in proportion to
 weight. We call this limit the \emph{subsample cap}, and we say a metric is
-capped when it applies and uncapped when the metric uses every row. Write
-$X = \{(x_i, a_i)\}$ for the candidate sample and $Y = \{(y_j, b_j)\}$ for
-the holdout, with weights normalized to sum to one.
+capped when it applies and uncapped when the metric uses every row. Both
+capped metrics measure distances between points after each variable is
+standardized by the holdout's weighted mean and standard deviation, which
+puts the variables on a common scale.
 
 \paragraph{Energy distance (capped; lower is better, 0 is perfect).}
-The weighted energy distance \citep{szekely2013energy}
-\begin{equation}
-\mathcal{E}(X, Y) = 2 \sum_{i,j} a_i b_j \lVert x_i - y_j \rVert
-- \sum_{i,i'} a_i a_{i'} \lVert x_i - x_{i'} \rVert
-- \sum_{j,j'} b_j b_{j'} \lVert y_j - y_{j'} \rVert
-\label{eq:energy}
-\end{equation}
-is the sample form of a strictly proper scoring rule
-\citep{gneiting2007strictly}: in expectation it is smallest only for the
-true distribution.
+The weighted energy distance \citep{szekely2013energy} compares the two
+files as whole distributions. It is twice the weighted mean distance between
+a candidate point and a holdout point, minus the weighted mean distance
+between two candidate points and the weighted mean distance between two
+holdout points. It is zero when the two weighted samples have the same
+distribution and positive otherwise.
 
-\paragraph{Coverage (capped; higher is better, 1 is perfect).} \prdc{}
-coverage \citep{naeem2020reliable} is the weighted fraction of holdout
-points with at least one candidate point inside their
-$k$-nearest-neighbour radius. It asks whether the candidate reaches every
-neighbourhood the holdout occupies. It depends on the candidate only through
-which points it contains, so in principle reweighting the candidate cannot
-change it. As implemented, the weight-proportional resample to the cap makes
-that hold only approximately.
+\paragraph{Coverage (capped; higher is better, 1 is perfect).} Coverage
+comes from the precision, recall, density, and coverage (\prdc{}) metrics
+of \citet{naeem2020reliable}. It is the weighted fraction of holdout points
+that have at least one candidate point within the distance to their
+fifth-nearest holdout neighbour. It asks whether the candidate reaches every
+neighbourhood the holdout occupies.
 
 \paragraph{Classifier two-sample test (uncapped; 0.5 is indistinguishable).}
 A gradient-boosted classifier is trained to tell candidate rows from
@@ -346,3 +348,34 @@ results tables are generated from the sweep artifacts by the repository's
 command line; no result is hand-entered. Where a method is unavailable or a
 metric undefined for a task, the cell is reported as absent rather than
 omitted.
+
+A direct test of conditional fit within each survey was added after the
+2025 replication had been scored. Its measures and results are in
+Appendix~\ref{app:conditional}.
+
+\paragraph{Use of generative AI.} The code and the text of this study were
+written with an AI coding assistant, Claude Code (Anthropic). The models
+were Claude Fable 5 in July and August 2026, Claude Fable 5.1 in September,
+Claude Opus 5.5 in October and November, and Claude Fable 5.2 in November
+and December. The repository's history records the assistant on the commits
+made with it. At the
+authors' direction the assistant wrote and revised the data loaders, the
+adapters that run each method, the metrics and the table generators. It ran
+the experiments and the diagnostic analyses, and it drafted and revised the
+manuscript. It also wrote the \LaTeX{} source of the schematic in
+Figure~\ref{fig:harness}, which is a drawing of the design and shows no
+data. The package that implements the estimator was developed with the same
+assistant. Two small edits to that package, to comments and one constant,
+were made through OpenAI's Codex, and the record does not name that tool's
+model. GPT-6.1 Sol (OpenAI) reviewed the 2025 replication and a renaming of
+the software, and the points it raised on the replication were then
+addressed in the repository.
+
+No generative model takes part in any method evaluated here. The results do
+not depend on a prompt either. The code that produces every table is
+committed, with the run files it reads and with pinned package versions, so
+the tables can be regenerated without the assistant. Three things check the
+assistant's work. The repository's tests run on every change. The rules for
+the 2025 replication were committed before any 2025 run
+(Appendix~\ref{app:scf2025}). And the authors reviewed the code, the runs
+and the text.
