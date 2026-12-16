@@ -122,6 +122,15 @@ def main(argv: list[str] | None = None) -> int:
         default=20_000,
         help="Deterministic cap on the CPS receiver sample.",
     )
+    harness.add_argument(
+        "--constrained-max-cells",
+        type=int,
+        default=None,
+        help="Largest assignment problem, in cells, the constrained hot deck "
+        "is asked to solve. By default it is skipped at the population "
+        "view's size; 500000000 runs it, at minutes and several gigabytes "
+        "per split.",
+    )
     _add_scf_wave_arguments(harness, "the SCF donor")
 
     tables = subcommands.add_parser(
@@ -170,6 +179,40 @@ def main(argv: list[str] | None = None) -> int:
         help="Run directory to write manifest.json into.",
     )
 
+    receiver_check = subcommands.add_parser(
+        "receiver-check",
+        help="Rerun the SCF->CPS experiment's fits with SCF holdout households "
+        "as receivers, beside the CPS ones (needs the methods extra).",
+    )
+    receiver_check.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Run directory (default depends on --profile and --scf-year).",
+    )
+    receiver_check.add_argument(
+        "--profile",
+        default="minimal",
+        choices=("minimal", "populace-scale"),
+        help="The harness profile whose fits are rerun.",
+    )
+    receiver_check.add_argument(
+        "--methods",
+        nargs="*",
+        default=None,
+        help="Registry keys to run (default: the estimator, the two hot decks "
+        "that share its shortfall, and the weighted marginal draw).",
+    )
+    receiver_check.add_argument(
+        "--seeds", type=int, default=10, help="Number of SCF donor/holdout splits."
+    )
+    receiver_check.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF donor wave: 2022 (the paper's) or 2025 (the replication wave).",
+    )
+
     hotdeck_reuse = subcommands.add_parser(
         "hotdeck-reuse",
         help="Measure hot-deck donor reuse in the population view, both waves "
@@ -185,6 +228,46 @@ def main(argv: list[str] | None = None) -> int:
         "--runs-dir", type=Path, default=Path("runs"), help="Runs root."
     )
 
+    gate_check = subcommands.add_parser(
+        "gate-check",
+        help="Rerun the SCF->CPS experiment's estimator fits and record "
+        "whether each sign gate converged (needs the methods extra).",
+    )
+    gate_check.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Run directory (default depends on --profile and --scf-year).",
+    )
+    gate_check.add_argument(
+        "--profile",
+        default="populace-scale",
+        choices=("minimal", "populace-scale"),
+        help="The harness profile whose fits are rerun.",
+    )
+    gate_check.add_argument(
+        "--task",
+        default=None,
+        choices=("scf_wealth", "cps_components"),
+        help="Check a within-survey task's gates on the sweep's splits "
+        "instead of the SCF->CPS experiment's.",
+    )
+    gate_check.add_argument(
+        "--arms",
+        nargs="*",
+        default=None,
+        help="Arms to run (default: every arm the task allows).",
+    )
+    gate_check.add_argument(
+        "--seeds", type=int, default=10, help="Number of SCF donor/holdout splits."
+    )
+    gate_check.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF donor wave: 2022 (the paper's) or 2025 (the replication wave).",
+    )
+
     pinball_weighting = subcommands.add_parser(
         "pinball-weighting",
         help="Within-SCF pinball loss as coded and with weighted imputed "
@@ -198,6 +281,87 @@ def main(argv: list[str] | None = None) -> int:
     )
     pinball_weighting.add_argument(
         "--runs-dir", type=Path, default=Path("runs"), help="Runs root."
+    )
+
+    conditional = subcommands.add_parser(
+        "conditional-fit",
+        help="Score conditional fit within a survey: a classifier tries to "
+        "tell the receivers' true values from the imputed ones (needs the "
+        "methods extra for most methods).",
+    )
+    conditional.add_argument("--task", default="toy", help="Task to run.")
+    conditional.add_argument(
+        "--out",
+        type=Path,
+        default=Path("runs/conditional-fit-toy"),
+        help="Run directory to write metrics_long.csv into.",
+    )
+    conditional.add_argument(
+        "--methods",
+        nargs="*",
+        default=None,
+        help="Registry keys to run (default: every registered method).",
+    )
+    conditional.add_argument(
+        "--seeds", type=int, default=10, help="Number of repeated splits."
+    )
+    conditional.add_argument(
+        "--max-rows",
+        type=int,
+        default=20_000,
+        help="Deterministic row cap applied to the task before splitting.",
+    )
+    conditional.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF wave for the scf_wealth task: 2022 or 2025.",
+    )
+    conditional.add_argument(
+        "--value-reuse",
+        action="store_true",
+        help="Also record how many receivers share a non-zero imputed value "
+        "with another receiver, next to the same share for the true values.",
+    )
+    conditional.add_argument(
+        "--constrained-max-cells",
+        type=int,
+        default=None,
+        help="Size limit, in cells, for the constrained hot deck in this run "
+        "(default: the package's).",
+    )
+
+    stability = subcommands.add_parser(
+        "seed-stability",
+        help="Hold SCF donor splits fixed, impute onto the population view's "
+        "CPS receivers, and vary only the estimator's seed (needs the methods "
+        "extra).",
+    )
+    stability.add_argument(
+        "--scf-year",
+        type=int,
+        default=2022,
+        help="SCF donor wave: 2022 or 2025.",
+    )
+    stability.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Run directory (default: runs/seed-stability, with the wave as a "
+        "suffix when it is not 2022).",
+    )
+    stability.add_argument(
+        "--splits",
+        type=int,
+        nargs="+",
+        default=[0, 1, 2],
+        help="Seeds of the donor splits to hold fixed, one at a time.",
+    )
+    stability.add_argument(
+        "--seeds",
+        type=int,
+        default=20,
+        help="Estimator seeds per split and arm.",
     )
 
     figures = subcommands.add_parser(
@@ -240,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
             profile=args.profile,
             scf_year=args.scf_year,
             scf_dollar_year=args.scf_dollar_year,
+            constrained_max_cells=args.constrained_max_cells,
         )
     if args.command == "tables":
         from imputation_paper.cli.tables import make_tables
@@ -257,14 +422,63 @@ def main(argv: list[str] | None = None) -> int:
         from imputation_paper.cli.replication import make_population_checks
 
         return make_population_checks(out=args.out)
+    if args.command == "receiver-check":
+        from imputation_paper.cli.receivers import run_receiver_check
+
+        return run_receiver_check(
+            out=args.out,
+            methods=args.methods,
+            n_seeds=args.seeds,
+            profile=args.profile,
+            scf_year=args.scf_year,
+        )
     if args.command == "hotdeck-reuse":
         from imputation_paper.cli.replication import make_hotdeck_reuse
 
         return make_hotdeck_reuse(out=args.out, runs_dir=args.runs_dir)
+    if args.command == "gate-check":
+        from imputation_paper.cli.gates import run_gate_check, run_task_gate_check
+
+        if args.task is not None:
+            return run_task_gate_check(
+                task=args.task,
+                out=args.out,
+                n_seeds=args.seeds,
+                scf_year=args.scf_year,
+            )
+        return run_gate_check(
+            out=args.out,
+            arms=args.arms,
+            n_seeds=args.seeds,
+            profile=args.profile,
+            scf_year=args.scf_year,
+        )
     if args.command == "pinball-weighting":
         from imputation_paper.cli.replication import make_pinball_weighting
 
         return make_pinball_weighting(out=args.out, runs_dir=args.runs_dir)
+    if args.command == "conditional-fit":
+        from imputation_paper.cli.conditional import run_conditional_fit
+
+        return run_conditional_fit(
+            task=args.task,
+            out=args.out,
+            methods=args.methods,
+            n_seeds=args.seeds,
+            max_rows=args.max_rows,
+            scf_year=args.scf_year,
+            value_reuse=args.value_reuse,
+            constrained_max_cells=args.constrained_max_cells,
+        )
+    if args.command == "seed-stability":
+        from imputation_paper.cli.stability import run_seed_stability
+
+        return run_seed_stability(
+            scf_year=args.scf_year,
+            out=args.out,
+            splits=tuple(args.splits),
+            n_seeds=args.seeds,
+        )
     if args.command == "figures":
         from imputation_paper.cli.figures import make_figures
 

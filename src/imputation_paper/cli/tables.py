@@ -29,6 +29,9 @@ METHOD_ORDER: tuple[tuple[str, str], ...] = (
     # the committed run artifacts); display labels carry the current name.
     ("populace_fit", "microcosm-fit"),
     ("populace_fit_unweighted", r"\quad -- unweighted"),
+    # A diagnostic variant, not an ablation: it appears only in the table
+    # on the one-off resample, which reads its own run directories.
+    ("populace_fit_per_tree", r"\quad -- weights sampled in each tree"),
     ("populace_fit_unchained", r"\quad -- unchained"),
     ("populace_fit_ungated", r"\quad -- ungated"),
     ("populace_fit_ungated_unchained", r"\quad -- ungated, unchained"),
@@ -46,6 +49,9 @@ METHOD_ORDER: tuple[tuple[str, str], ...] = (
     ("statmatch_rand_hotdeck_unweighted", "Random hot deck"),
     ("statmatch_rand_hotdeck", "Weighted random hot deck"),
     ("statmatch_constrained_hotdeck", "Constrained hot deck"),
+    # A diagnostic variant: it appears only in the conditional-fit tables,
+    # whose added-arms runs include it.
+    ("statmatch_constrained_hotdeck_two_uses", r"\quad -- two uses per donor"),
     ("weighted_marginal", "Weighted marginal draw"),
 )
 _DISPLAY = dict(METHOD_ORDER)
@@ -72,6 +78,20 @@ HARNESS_COLUMNS: list[tuple[str, str, str]] = [
 #: sweep: ``runs/scf-wealth-added-arms`` sits beside ``runs/scf-wealth``.
 ADDED_ARMS_SUFFIX = "-added-arms"
 
+#: Suffix of the run directory that holds the per-tree sampling variant of a
+#: conditional-fit run, with the estimator rerun as its control.
+PER_TREE_SUFFIX = "-per-tree"
+
+#: Rows of the table on the one-off resample: the estimator, its unweighted
+#: ablation, the per-tree variant, and the method with the lowest classifier
+#: AUC, for scale.
+RESAMPLE_ROWS: tuple[str, ...] = (
+    "populace_fit",
+    "populace_fit_unweighted",
+    "populace_fit_per_tree",
+    "statmatch_constrained_hotdeck",
+)
+
 #: Replication waves whose tables are written next to the paper's when their
 #: runs exist: ``(run-directory suffix, table-file suffix, donor label)``.
 REPLICATION_WAVES: tuple[tuple[str, str, str], ...] = (
@@ -85,9 +105,37 @@ REPLICATION_WAVES: tuple[tuple[str, str, str], ...] = (
 _LOWER_BETTER = {
     "pinball_loss",
     "wasserstein1",
+    "within_group_wasserstein1",
     "zero_share_error",
     "energy_distance",
 }
+
+#: The within-survey conditional-fit tables: ``(run directory, table file,
+#: targets as (column, label), divisor of the within-group distance)``. The
+#: SCF distances are printed in thousands of dollars so the six columns fit a
+#: landscape page; the tables' notes state the unit.
+CONDITIONAL_FIT_TABLES: tuple[
+    tuple[str, str, tuple[tuple[str, str], ...], float], ...
+] = (
+    (
+        "conditional-fit-scf-wealth",
+        "conditional_fit_scf_wealth.tex",
+        (("networth", "Net worth"), ("debt", "Debt")),
+        1000.0,
+    ),
+    (
+        "conditional-fit-scf-wealth-2025",
+        "conditional_fit_scf_wealth_2025.tex",
+        (("networth", "Net worth"), ("debt", "Debt")),
+        1000.0,
+    ),
+    (
+        "conditional-fit-cps-components",
+        "conditional_fit_cps_components.tex",
+        (("interest_income", "Interest"), ("dividend_income", "Dividends")),
+        1.0,
+    ),
+)
 
 
 def _fmt(value: float) -> str:
@@ -182,12 +230,16 @@ def _tabular(
         if contenders.empty:
             continue
         means = contenders.map(lambda cell: cell[0])
+        if metric == "total_ratio":
+            # Several methods sit within noise of 1; the column is there to
+            # show the ones far from it, so it is not ranked.
+            continue
         if metric.startswith(("q90_ratio", "q99_ratio")):
             # Tail ratios target 1 (candidate tail = holdout tail).
             target_metric_best = means.loc[(means - 1.0).abs().idxmin()]
         elif metric.startswith("w1_over_sd"):
             target_metric_best = means.min()
-        elif metric == "c2st_auc":
+        elif metric in ("c2st_auc", "conditional_auc"):
             # Indistinguishability is the target: best is closest to 0.5,
             # not the extremum.
             target_metric_best = means.loc[(means - 0.5).abs().idxmin()]
@@ -201,8 +253,8 @@ def _tabular(
                 pivot[truth_key].dropna().map(lambda cell: cell[0]).mean()
             )
             target_metric_best = means.loc[(means - truth_mean).abs().idxmin()]
-        elif metric.endswith("_truth"):
-            # Constant reference columns are never bolded.
+        elif metric.endswith(("_truth", "_null")):
+            # Reference columns are never bolded.
             continue
         elif metric in _LOWER_BETTER:
             target_metric_best = means.min()
@@ -247,8 +299,12 @@ def _load_summary(run_dir: Path, filename: str) -> pd.DataFrame | None:
     return None if frame.empty else frame
 
 
-def _read_long(run_dir: Path, filename: str) -> pd.DataFrame | None:
+def _read_long(
+    run_dir: Path, filename: str, suffix: str = ADDED_ARMS_SUFFIX
+) -> pd.DataFrame | None:
     """A run's long file, with the rows of its added-arms directory merged in.
+
+    ``suffix`` names the directory to merge: by default the run's added arms.
 
     Returns ``None`` when the run itself has no (or an empty) long file. The
     added-arms directory is optional. Where it exists:
@@ -270,7 +326,7 @@ def _read_long(run_dir: Path, filename: str) -> pd.DataFrame | None:
     long = pd.read_csv(path)
     if long.empty:
         return None
-    added_path = run_dir.with_name(run_dir.name + ADDED_ARMS_SUFFIX) / filename
+    added_path = run_dir.with_name(run_dir.name + suffix) / filename
     if not added_path.exists():
         return long
     added = pd.read_csv(added_path)
@@ -460,6 +516,85 @@ def _ablation_table(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
     written.append("ablations.tex")
 
 
+#: The gate check (``imp gate-check``) at production scale: one panel per
+#: donor wave. Rows are the arms of that command, under these labels.
+GATE_PANELS: tuple[tuple[str, str], ...] = (
+    ("gates.tex", "scf-to-cps-gates-scale"),
+    ("gates_2025.tex", "scf-to-cps-gates-scale-2025"),
+)
+GATE_ROWS: tuple[tuple[str, str], ...] = (
+    ("populace_fit", "microcosm-fit"),
+    ("populace_fit_converging_gate", r"\quad -- gates that converge"),
+    ("populace_fit_unweighted", r"\quad -- unweighted"),
+    (
+        "populace_fit_unweighted_converging_gate",
+        r"\quad -- unweighted, gates that converge",
+    ),
+    ("populace_fit_unchained", r"\quad -- unchained"),
+    ("populace_fit_derived", r"\quad -- net worth derived"),
+)
+
+
+def _gate_tables(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
+    """The estimator's net-worth sign gate at production scale.
+
+    Columns: the classifier AUC, the weighted share of receivers given negative
+    net worth ("Negative share"), and the number of donor splits on which the
+    net-worth gate's training loss rose ("Loss rose"). The first row gives the
+    holdout's own share. Nothing is bold: the table describes one failure and
+    does not rank methods.
+    """
+    for out_name, run_name in GATE_PANELS:
+        path = runs_dir / run_name / "gates_long.csv"
+        if not path.exists():
+            print(f"  {run_name}: no run found; table skipped")
+            continue
+        long = pd.read_csv(path)
+        n_seeds = long["seed"].nunique()
+        wide = long.pivot_table(
+            index=["method", "seed"], columns="metric", values="value"
+        )
+        holdout = wide.loc["populace_fit", "holdout_negative_share.networth"]
+        lines = [
+            "% Generated by `imp tables` -- do not edit by hand. The net-worth "
+            f"sign gate in the SCF->CPS experiment ({run_name}), mean (sd) over "
+            f"{n_seeds} donor splits.",
+            r"\begin{tabular}{lrrr}",
+            r"\hline",
+            r"Method & Classifier AUC & Negative share & Loss rose \\",
+            r"\hline",
+            f"SCF holdout & -- & {_cell(holdout.mean(), holdout.std())} & -- " + r"\\",
+            r"\hline",
+        ]
+        for key, label in GATE_ROWS:
+            if key not in wide.index.get_level_values("method"):
+                continue
+            arm = wide.loc[key]
+            rose = arm.get("gate_loss_rose.networth")
+            count = (
+                "--"
+                if rose is None or rose.isna().all()
+                else f"{int(rose.sum())} of {n_seeds}"
+            )
+            lines.append(
+                " & ".join(
+                    [
+                        label,
+                        _cell(arm["c2st_auc"].mean(), arm["c2st_auc"].std()),
+                        _cell(
+                            arm["negative_share.networth"].mean(),
+                            arm["negative_share.networth"].std(),
+                        ),
+                        count,
+                    ]
+                )
+                + r" \\"
+            )
+        lines += [r"\hline", r"\end{tabular}", ""]
+        (out_dir / out_name).write_text("\n".join(lines))
+        written.append(out_name)
+
+
 def _replication_wave_tables(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
     """The three SCF tables again, for each replication wave that has runs.
 
@@ -510,6 +645,166 @@ def _replication_wave_tables(runs_dir: Path, out_dir: Path, written: list[str]) 
                 )
             )
             written.append(name)
+
+
+#: The receiver check (``imp receiver-check``): one panel per donor wave, each
+#: read from the two profiles' run directories.
+RECEIVER_PANELS: tuple[tuple[str, str], ...] = (
+    ("receivers.tex", ""),
+    ("receivers_2025.tex", "-2025"),
+)
+RECEIVER_PROFILES: tuple[tuple[str, str], ...] = (
+    ("scf-to-cps-receivers", "Minimal profile"),
+    ("scf-to-cps-receivers-scale", "Production scale"),
+)
+RECEIVER_FILES: tuple[tuple[str, str], ...] = (
+    ("cps", r"\cps{} receivers"),
+    ("scf_holdout", r"\scf{} receivers"),
+)
+
+
+def _receiver_tables(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
+    """The net-worth q99 ratio under CPS receivers and under SCF receivers.
+
+    One row per method and one pair of columns per profile. Nothing is bold:
+    the table compares two receiver files and does not rank methods.
+    """
+    for out_name, suffix in RECEIVER_PANELS:
+        cells: dict[tuple[str, str, str], tuple[float, float]] = {}
+        seeds: set[int] = set()
+        for run_name, _ in RECEIVER_PROFILES:
+            path = runs_dir / f"{run_name}{suffix}" / "receivers_long.csv"
+            if not path.exists():
+                continue
+            long = pd.read_csv(path)
+            long = long[
+                (long["target"] == "networth") & (long["metric"] == "q99_ratio")
+            ]
+            seeds |= set(long["seed"])
+            summary = long.groupby(["method", "receivers"])["value"].agg(
+                ["mean", "std"]
+            )
+            for (method, receivers), row in summary.iterrows():
+                cells[(run_name, receivers, method)] = (row["mean"], row["std"])
+        if not cells:
+            print(f"  scf-to-cps-receivers{suffix}: no run found; table skipped")
+            continue
+        methods = _ordered_methods({method for _, _, method in cells})
+        groups = " & ".join(
+            rf"\multicolumn{{{len(RECEIVER_FILES)}}}{{c}}{{{label}}}"
+            for _, label in RECEIVER_PROFILES
+        )
+        header = " & ".join(
+            [
+                "Method",
+                *(label for _ in RECEIVER_PROFILES for _, label in RECEIVER_FILES),
+            ]
+        )
+        lines = [
+            "% Generated by `imp tables` -- do not edit by hand. Net-worth q99 "
+            "ratio (imputed over the SCF holdout's) with the experiment's CPS "
+            "receivers and with the SCF holdout households as receivers, same "
+            f"fits, mean (sd) over {len(seeds)} donor splits.",
+            rf"\begin{{tabular}}{{l{'r' * len(RECEIVER_PROFILES) * len(RECEIVER_FILES)}}}",
+            r"\hline",
+            " & " + groups + r" \\",
+            header + r" \\",
+            r"\hline",
+        ]
+        for method in methods:
+            row = []
+            for run_name, _ in RECEIVER_PROFILES:
+                for receivers, _ in RECEIVER_FILES:
+                    cell = cells.get((run_name, receivers, method))
+                    row.append("--" if cell is None else _cell(*cell))
+            lines.append(" & ".join([_DISPLAY.get(method, method), *row]) + r" \\")
+        lines += [r"\hline", r"\end{tabular}", ""]
+        (out_dir / out_name).write_text("\n".join(lines))
+        written.append(out_name)
+
+
+def _conditional_fit_tables(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
+    """One table per survey task from the ``imp conditional-fit`` runs.
+
+    Columns: the paired classifier AUC over all targets and its label-swap
+    null, then for each target the Wasserstein-1 distance between imputed and
+    true values within groups of receivers and the imputed total as a multiple
+    of the full sample's.
+    """
+    from imputation_paper.cli.conditional import JOINT
+
+    for run_name, out_name, targets, divisor in CONDITIONAL_FIT_TABLES:
+        long = _read_long(runs_dir / run_name, "metrics_long.csv")
+        summary = _long_to_summary(runs_dir / run_name, "metrics_long.csv", "target")
+        if long is None or summary is None:
+            print(f"  {run_name}: no run found; table skipped")
+            continue
+        distance = summary["metric"] == "within_group_wasserstein1"
+        summary.loc[distance, ["mean", "sd"]] /= divisor
+        columns = [
+            (JOINT, "conditional_auc", "Classifier AUC"),
+            (JOINT, "conditional_auc_null", "Null AUC"),
+        ]
+        for column, label in targets:
+            columns += [
+                (column, "within_group_wasserstein1", f"{label} $W_1$ in groups"),
+                (column, "total_ratio", f"{label} total"),
+            ]
+        (out_dir / out_name).write_text(
+            _tabular(
+                summary,
+                columns,
+                f"Conditional fit within the survey ({run_name}), mean (sd) over "
+                f"{long['seed'].nunique()} paired seeds. AUC of 0.5 is "
+                "indistinguishable; a total of 1 equals the full sample's.",
+            )
+        )
+        written.append(out_name)
+
+
+def _resample_tables(runs_dir: Path, out_dir: Path, written: list[str]) -> None:
+    """One panel per survey task for the table on the one-off resample.
+
+    Reads each conditional-fit run together with its per-tree directory, which
+    reran the estimator as a control, and prints the rows of
+    :data:`RESAMPLE_ROWS`. The merge refuses a control whose rows differ.
+    """
+    from imputation_paper.cli.conditional import JOINT
+
+    for run_name, out_name, targets, divisor in CONDITIONAL_FIT_TABLES:
+        run_dir = runs_dir / run_name
+        if not (run_dir.with_name(run_name + PER_TREE_SUFFIX)).exists():
+            print(f"  {run_name}{PER_TREE_SUFFIX}: no run found; panel skipped")
+            continue
+        long = _read_long(run_dir, "metrics_long.csv", suffix=PER_TREE_SUFFIX)
+        if long is None:
+            print(f"  {run_name}: no run found; panel skipped")
+            continue
+        long = long[long["method"].isin(RESAMPLE_ROWS)]
+        summary = (
+            long.groupby(["method", "target", "metric"], as_index=False)["value"]
+            .agg(mean="mean", sd="std")
+            .fillna({"sd": 0.0})
+        )
+        distance = summary["metric"] == "within_group_wasserstein1"
+        summary.loc[distance, ["mean", "sd"]] /= divisor
+        columns = [(JOINT, "conditional_auc", "Classifier AUC")]
+        for column, label in targets:
+            columns += [
+                (column, "within_group_wasserstein1", f"{label} $W_1$ in groups"),
+                (column, "total_ratio", f"{label} total"),
+            ]
+        panel = out_name.replace("conditional_fit_", "resample_")
+        (out_dir / panel).write_text(
+            _tabular(
+                summary,
+                columns,
+                f"The estimator with weights sampled in each tree ({run_name} and "
+                f"its{PER_TREE_SUFFIX} directory), mean (sd) over "
+                f"{long['seed'].nunique()} paired seeds.",
+            )
+        )
+        written.append(panel)
 
 
 def make_tables(
@@ -611,9 +906,13 @@ def make_tables(
         written.append(out_name)
 
     _replication_wave_tables(runs_dir, out_dir, written)
+    _receiver_tables(runs_dir, out_dir, written)
 
     _openml_table(runs_dir, out_dir, written)
     _ablation_table(runs_dir, out_dir, written)
+    _gate_tables(runs_dir, out_dir, written)
+    _conditional_fit_tables(runs_dir, out_dir, written)
+    _resample_tables(runs_dir, out_dir, written)
 
     for name in written:
         print(f"  wrote {out_dir / name}")

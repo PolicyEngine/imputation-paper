@@ -77,6 +77,86 @@ py-statmatch (git). CI deliberately runs without it:
 the registry imports methods lazily, and sweeps record unavailable methods in
 `skipped.csv` rather than failing or silently dropping them.
 
+### SCF households as receivers
+
+In the SCF-to-CPS experiment the estimator's imputed 99th percentile of net
+worth is below the holdout's. `imp receiver-check` reruns the experiment's
+fits and imputes onto two receiver files: the CPS households, as `imp
+harness` does, and the SCF holdout households of each split. It also compares
+the two files' income distributions.
+
+```bash
+export OMP_NUM_THREADS=1
+uv run imp receiver-check --profile minimal                         # runs/scf-to-cps-receivers
+uv run imp receiver-check --profile populace-scale                  # runs/scf-to-cps-receivers-scale
+uv run imp receiver-check --profile minimal --scf-year 2025         # runs/scf-to-cps-receivers-2025
+uv run imp receiver-check --profile populace-scale --scf-year 2025  # runs/scf-to-cps-receivers-scale-2025
+uv run imp tables                                                   # receivers.tex, receivers_2025.tex
+```
+
+The first draw of each fit is the harness's own, and a test checks that the
+ratios with CPS receivers equal the committed harness runs'. These runs were
+made after the 2025 replication had been scored.
+
+### Conditional fit within each survey
+
+The paired classifier test and the dollar measures of the paper's section on
+conditional fit have their own runs. `imp conditional-fit` refits every method
+on the sweep's splits with the sweep's seeds, so it scores the same draws, and
+it writes its own run directory:
+
+```bash
+export OMP_NUM_THREADS=1
+uv run imp conditional-fit --task scf_wealth --seeds 30 --out runs/conditional-fit-scf-wealth
+uv run imp conditional-fit --task scf_wealth --scf-year 2025 --seeds 30 --out runs/conditional-fit-scf-wealth-2025
+uv run imp conditional-fit --task cps_components --seeds 30 --out runs/conditional-fit-cps-components
+for name in space_ga elevators brazilian_houses onlinenewspopularity abalone house_sales; do
+  uv run imp conditional-fit --task "openml_$name" --out "runs/conditional-fit-openml-$name"
+done
+uv run imp tables
+```
+
+The survey tasks use 30 seeds; the first ten are the sweep's. A test checks
+that each run's Wasserstein-1 distances equal the sweep's, cell for cell, on
+the seeds they share.
+
+One diagnostic variant sits beside those runs: the constrained hot deck with
+two uses allowed per donor, which is kept out of the method registry. Its
+runs rerun three methods as controls and record how many receivers share a
+value with another receiver:
+
+```bash
+ARMS=(populace_fit statmatch_hotdeck statmatch_constrained_hotdeck statmatch_constrained_hotdeck_two_uses)
+uv run imp conditional-fit --task scf_wealth --seeds 30 --value-reuse --methods "${ARMS[@]}" --out runs/conditional-fit-scf-wealth-added-arms
+uv run imp conditional-fit --task scf_wealth --scf-year 2025 --seeds 30 --value-reuse --methods "${ARMS[@]}" --out runs/conditional-fit-scf-wealth-2025-added-arms
+uv run imp conditional-fit --task cps_components --seeds 30 --value-reuse --constrained-max-cells 200000000 --methods "${ARMS[@]}" --out runs/conditional-fit-cps-components-added-arms
+uv run imp tables
+```
+
+### What the one-off weighted resample costs
+
+One diagnostic variant of the estimator samples by weight inside each tree,
+in place of one weighted resample per forest. It is kept out of the method
+registry, so no sweep or table includes it unless it is named. Its runs sit
+beside the conditional-fit runs, with the estimator rerun as a control, and a
+second command holds the donors fixed and changes only the estimator's seed:
+
+```bash
+export OMP_NUM_THREADS=1
+ARMS=(populace_fit populace_fit_per_tree)
+uv run imp conditional-fit --task scf_wealth --seeds 30 --methods "${ARMS[@]}" --out runs/conditional-fit-scf-wealth-per-tree
+uv run imp conditional-fit --task scf_wealth --scf-year 2025 --seeds 30 --methods "${ARMS[@]}" --out runs/conditional-fit-scf-wealth-2025-per-tree
+uv run imp conditional-fit --task cps_components --seeds 30 --methods "${ARMS[@]}" --out runs/conditional-fit-cps-components-per-tree
+uv run imp seed-stability --scf-year 2022   # runs/seed-stability
+uv run imp seed-stability --scf-year 2025   # runs/seed-stability-2025
+uv run imp tables
+```
+
+`imp tables` writes the variant's tables only if the control's rows are
+identical in the two run directories. The paper states the result as one
+limitation and does not print those tables. The full account is in
+[`docs/resample-check.md`](docs/resample-check.md).
+
 ### Arms added after the first sweeps
 
 Seven methods joined the surface after the first sweeps were committed: the
@@ -88,9 +168,14 @@ into it:
 export OMP_NUM_THREADS=1
 ARMS=(populace_fit weighted_marginal statmatch_hotdeck populace_fit_ungated populace_fit_ungated_unchained populace_fit_derived populace_fit_unchained_derived statmatch_rand_hotdeck statmatch_constrained_hotdeck statmatch_rand_hotdeck_unweighted)
 uv run imp sweep --task scf_wealth --methods "${ARMS[@]}" --out runs/scf-wealth-added-arms
-uv run imp harness --profile populace-scale --methods "${ARMS[@]}" --out runs/scf-to-cps-harness-scale-added-arms
+uv run imp harness --profile populace-scale --methods "${ARMS[@]}" --constrained-max-cells 500000000 --out runs/scf-to-cps-harness-scale-added-arms
 uv run imp tables
 ```
+
+`--constrained-max-cells` lets the constrained hot deck run at the population
+view's size, where it is skipped by default. One split then takes about
+thirteen minutes and 6 GB, so the four population-view directories take about
+nine hours, one at a time.
 
 The first three keys are controls: methods the first sweep also ran. `imp
 tables` reads the two directories together and refuses to write a table
@@ -101,6 +186,35 @@ the other tasks and for the 2025 wave (`--scf-year 2025`, into
 recorded in that run's `skipped.csv`: the net-worth-derived variants outside
 the production-scale profile, and the constrained hot deck on the population
 view, where its assignment problem is too large.
+
+### The net-worth sign gate at production scale
+
+In the production-scale profile net worth is drawn after the three items it
+is the sum of, and the estimator's sign gate for net worth does not converge
+on most donor splits. `imp gate-check` reruns the experiment's estimator fits
+and records, for every sign gate, its training loss after the first and the
+last boosting round. Its arms are the estimator and its unweighted ablation,
+each as shipped and with gates that converge (weights divided by their mean
+and `l2_regularization=1`), the unchained ablation, and the variant that
+computes net worth from its components. With `--task` it records the gates of
+a within-survey task on the sweep's splits.
+
+```bash
+export OMP_NUM_THREADS=1
+uv run imp gate-check --profile populace-scale                  # runs/scf-to-cps-gates-scale
+uv run imp gate-check --profile populace-scale --scf-year 2025  # runs/scf-to-cps-gates-scale-2025
+uv run imp gate-check --profile minimal                         # runs/scf-to-cps-gates
+uv run imp gate-check --profile minimal --scf-year 2025         # runs/scf-to-cps-gates-2025
+uv run imp gate-check --task scf_wealth                         # runs/scf-wealth-gates
+uv run imp gate-check --task scf_wealth --scf-year 2025         # runs/scf-wealth-gates-2025
+uv run imp gate-check --task cps_components                     # runs/cps-components-gates
+uv run imp tables                                               # gates.tex, gates_2025.tex
+```
+
+The gates that converge are a diagnostic variant. They are not a registered
+method and not the estimator the paper evaluates. A test checks that every
+registered arm scores exactly as in the committed harness runs. These runs
+were made after the 2025 replication had been scored.
 
 ## Installing the estimator on its own
 

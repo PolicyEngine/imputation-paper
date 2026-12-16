@@ -24,6 +24,11 @@ runs/**
 !runs/*/harness_long.csv
 !runs/*/skipped.csv
 !runs/*/manifest.json
+!runs/*/receivers_long.csv
+!runs/*/receiver_income.csv
+!runs/*/gates_long.csv
+!runs/*/stability_long.csv
+!runs/*/stability_summary.csv
 demo-run/
 results/
 benchmarks/results/
