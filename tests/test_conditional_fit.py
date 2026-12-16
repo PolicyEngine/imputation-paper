@@ -418,3 +418,61 @@ def test_committed_two_uses_runs_share_the_controls_draws(run: str) -> None:
         TWO_USES,
     }
     assert "shared_value_share" in {row["metric"] for row in added}
+
+
+#: The rows of the OpenML table in docs/conditional-fit.md, in its order.
+NOTE_ROWS = (
+    ("populace_fit", "microcosm-fit"),
+    ("populace_fit_unweighted", "– unweighted"),
+    ("populace_fit_ungated", "– ungated"),
+    ("plain_qrf", "QRF (microimpute)"),
+    ("microimpute_ols", "OLS"),
+    ("microimpute_quantreg", "Quantile regression"),
+    ("statmatch_hotdeck", "NND hot deck"),
+    ("statmatch_rand_hotdeck", "Weighted random hot deck"),
+    ("statmatch_constrained_hotdeck", "Constrained hot deck"),
+    ("weighted_marginal", "Weighted marginal draw"),
+)
+
+#: The columns of that table, in its order.
+NOTE_DATASETS = (
+    "space_ga",
+    "elevators",
+    "brazilian_houses",
+    "onlinenewspopularity",
+    "abalone",
+    "house_sales",
+)
+
+
+def test_the_note_on_conditional_fit_repeats_the_openml_runs() -> None:
+    """docs/conditional-fit.md prints the OpenML results the paper leaves out."""
+    note = (RUNS.parent / "docs" / "conditional-fit.md").read_text()
+    means = {}
+    for name in NOTE_DATASETS:
+        frame = pd.read_csv(
+            RUNS / f"conditional-fit-openml-{name}" / "metrics_long.csv"
+        )
+        auc = frame[(frame["metric"] == "conditional_auc") & (frame["target"] == JOINT)]
+        assert auc.groupby("method")["seed"].nunique().eq(10).all()
+        means[name] = auc.groupby("method")["value"].mean()
+    for key, label in NOTE_ROWS:
+        cells = [f"{means[name][key]:.3f}" for name in NOTE_DATASETS]
+        assert "| " + " | ".join([label, *cells]) + " |" in note
+    # the arms the note leaves out coincide with rows it shows
+    for twin, shown in (
+        ("populace_fit_unchained", "populace_fit"),
+        ("populace_fit_ungated_unchained", "populace_fit_ungated"),
+        ("statmatch_rand_hotdeck_unweighted", "statmatch_rand_hotdeck"),
+    ):
+        for name in NOTE_DATASETS:
+            assert means[name][twin] == pytest.approx(means[name][shown], abs=1e-12)
+
+
+def test_the_appendix_points_to_the_note_on_conditional_fit() -> None:
+    """The paper cites the note, so the note has to be in the repository."""
+    appendix = (
+        RUNS.parent / "paper" / "sections" / "appendix_conditional.tex"
+    ).read_text()
+    assert r"\texttt{docs/conditional-fit.md}" in appendix
+    assert (RUNS.parent / "docs" / "conditional-fit.md").exists()

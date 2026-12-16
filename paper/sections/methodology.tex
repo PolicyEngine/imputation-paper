@@ -8,70 +8,53 @@ quantile-regression-forest estimator \citep{meinshausen2006quantile,
 johnson2024quantile} wrapped in three mechanisms.
 
 \paragraph{Weighted bootstrap.} A quantile regression forest predicts by
-lookup. Each tree is grown until every leaf holds one or a few training
-rows, and the forest predicts for a new row from the target values of the
-training rows that share its leaves. Passing per-record weights to the
-forest when it is fitted can change where the trees
-split, but in the version of scikit-learn used here (1.8) each stored
-training row still counts once when a value is read out, so the predicted
-distribution is not weighted. The estimator therefore
-puts the weights into the data. Before each forest is grown, training rows
-are resampled with replacement with probability proportional to weight, so a
-household that stands for many others appears many times in the leaves.
-Draws from the fitted forest then follow the weighted conditional
-distribution. The resample is drawn once for each forest. Every tree of the
-forest then draws its own bootstrap sample from the resampled rows with
-equal probabilities, so a donor row that the resample leaves out is read by
-no tree (Section~\ref{sec:limitations} gives what that costs).
-Resampling to undo an
-unequal-probability design is an established device
-\citep{hinkins1997inverse, dong2014nonparametric}; Section~\ref{sec:background-weights}
-places this one in that literature.
+lookup. Each tree is grown until every leaf holds one or a few training rows,
+and the forest predicts for a new row from the target values of the training
+rows that share its leaves. Passing per-record weights to the forest can change
+where the trees split, but in the version of scikit-learn used here (1.8) each
+stored training row still counts once when a value is read out, so the
+predicted distribution is not weighted. The estimator therefore puts the
+weights into the data. Before each forest is grown, training rows are resampled
+with replacement with probability proportional to weight, so draws from the
+fitted forest follow the weighted conditional distribution. The resample is
+drawn once for each forest. Each tree then draws its own bootstrap sample from
+the resampled rows with equal probabilities, so a donor row that the resample
+leaves out is read by no tree (Section~\ref{sec:limitations} gives what that
+costs).
 
 \paragraph{Sign gates.} Economic variables are rarely smooth. Most adults
-hold zero dividend income; net worth is negative for some households, exactly
-zero for others, and spans several orders of magnitude when positive. A
-single regressor fit across such a target either drops a tail or interpolates
-across the empty gap at zero. The classical remedy is a two-part model, also
-called a hurdle model: one model for whether the value is zero and another
-for its size when it is not
-\citep{mullahy1986specification, lambert1992zero}. The estimator
-generalizes the two-part idea to the target's \emph{sign support}, meaning
-whichever of $\{\text{negative}, \text{zero}, \text{positive}\}$ occur in
-the data, and imputes in four steps:
+hold zero dividend income, and net worth is negative for some households and
+exactly zero for others. A single regressor fit across such a target either
+drops a tail or interpolates across the empty gap at zero. The classical
+remedy is a two-part model, also called a hurdle model: one model for whether
+the value is zero and another for its size when it is not
+\citep{mullahy1986specification, lambert1992zero}. The estimator generalizes
+the two-part idea to the target's \emph{sign classes}, meaning whichever of
+negative, zero, and positive occur in the data, and imputes in four steps:
 \begin{enumerate}
 \item \emph{Detect the sign classes.} Read which sign classes occur in the
-training data. Detection is deliberately unweighted: which signs
-exist is a fact about the variable, not about the sampling design,
-and a rare but real class (negative net worth, say) must not vanish because
-its weight share is small.
+training data. Detection is unweighted, so that a rare but real class
+(negative net worth, say) does not vanish because its weight share is small.
 \item \emph{Fit the gate.} A classifier learns the probability of each sign
 class given the predictors. It is a histogram gradient-boosting classifier
-\citep{pedregosa2011scikit} at its default settings, and the version
-evaluated here offers no other. The gate takes the weights directly, as
-per-record weights the classifier honors, and not by resampling the training
-rows, because resampling could delete a rare sign class outright, the
-failure step 1 exists to prevent.
-\item \emph{Fit magnitudes within each sign.} A separate quantile-regression
-forest models the magnitude of each nonzero sign class, so no forest ever
+\citep{pedregosa2011scikit} at its default settings. The gate takes the
+weights directly, as per-record weights the classifier honors, because
+resampling the training rows could delete a rare sign class outright.
+\item \emph{Fit magnitudes within each sign.} A separate quantile regression
+forest models the magnitude of each nonzero sign class, so no forest
 straddles the gap at zero.
 \item \emph{Draw.} For each receiver row, sample a sign class from the
-gate's predicted probabilities. Taking the modal class would collapse the
-zero mass. If the sampled class is nonzero, draw a magnitude from that
+gate's predicted probabilities. Taking the most likely class would collapse
+the zero mass. If the sampled class is nonzero, draw a magnitude from that
 class's forest.
 \end{enumerate}
-For dividend income the sign classes are $\{0, +\}$ and the gate is a zero
-hurdle; for net worth they are $\{-, 0, +\}$ and the gate is three-way.
-The gate's probabilities are those of the classifier as fitted on the
-training rows: the only behavior at the version evaluated here, and still
-the package's default. For a rare sign class such a gate can be
-overconfident on rows it has not seen, and later versions of \populacefit{}
-add an opt-in out-of-fold calibration of the gate for that case
-\citep{microcosm2026}. The tasks in this paper contain no rare sign class on
-which the methods differ, so the gate's behavior on rare classes is not
-evaluated here.
-Section~\ref{sec:results-cps} compares the gated estimator with ungated
-baselines on zero-inflated targets.
+For dividend income the sign classes are zero and positive, and the gate is
+a zero hurdle. For net worth all three occur. The gate's probabilities are
+those of the classifier as fitted on the training rows, which can be
+overconfident for a rare sign class. Later versions of \populacefit{} add an
+opt-in out-of-fold calibration for that case \citep{microcosm2026}. No task
+in this paper has a rare sign class on which the methods differ, so that
+behavior is not evaluated here.
 
 \paragraph{Sequential chaining.} Targets are imputed in order, each
 conditioning on the predictors plus the targets already drawn
@@ -79,11 +62,10 @@ conditioning on the predictors plus the targets already drawn
 imputed variables survives.
 
 \paragraph{Interface contract.} Fitting over a \populace{} frame reads the
-frame's typed survey weights by default. Fitting over a plain data frame,
-the standalone path, requires the weights explicitly (a weight column name,
-a weight vector, or the literal \texttt{"none"}), and omitting them is an
-error, not a silent unweighted fit. Under this contract the weight-blind fit
-of Section~2.3 cannot happen by omission.
+frame's typed survey weights by default. Fitting over a plain data frame
+requires the weights explicitly (a weight column name, a weight vector, or the
+literal \texttt{"none"}), and omitting them is an error, not a silent
+unweighted fit.
 
 \subsection{Ablations and baselines}
 \label{sec:ablations}
@@ -128,59 +110,49 @@ its donor by weight. The random hot deck is its control: the same draw among
 the nearest donors with the weights left out. The constrained hot deck uses
 the weights only to break exact ties in distance.}
 
-Table~\ref{tab:methods} lists the methods. Each design choice is
-evaluated by switching it off with everything else held fixed: the full
-estimator versus itself with \texttt{weights="none"} (the weighted
-bootstrap's contribution), versus fitting each target independently
-(chaining's contribution), and versus itself with the gates off (gating's
-contribution).
+Table~\ref{tab:methods} lists the methods. Each design choice is evaluated by
+switching it off with everything else held fixed. We compare the full estimator
+with itself under \texttt{weights="none"}, with each target fitted
+independently, and with the gates off.
 
-The package has no option that switches its gates off, but it builds a
-gate only for a target whose training values fall in more than one sign
-class; a target whose values are all positive is fitted with one forest and
-no gate. The gates-off ablation uses that path. For each target with more
-than one sign class it adds a constant to every training value, chosen so
-that the smallest value becomes 1, fits the estimator as usual, and subtracts
-the constant from the drawn values. A regression tree chooses its splits
-from differences between target values, which adding a constant does not
-change, so the result is the estimator without its gates. The weighted
-bootstrap, the forests, the draw, and the chaining are unchanged, and a
-single forest covers all rows, zeros included, where the full estimator has
-a classifier and a forest per sign. That equivalence is exact in arithmetic
-and approximate on a computer: with a large constant, rounding can change
-which of two nearly equal splits a tree takes, which perturbs individual
-trees the way a different random seed would. A target that already has one
-sign class is not shifted, and there the ablation is the full estimator.
-Switching off gates and chaining together completes a two-by-two design,
+The package has no option that switches its gates off, but it builds a gate
+only for a target whose training values fall in more than one sign class. The
+gates-off ablation uses that path. For each target with more than one sign
+class it adds a constant to every training value, chosen so that the smallest
+value becomes 1, fits the estimator as usual, and subtracts the constant from
+the drawn values. A regression tree chooses its splits from differences between
+target values, which adding a constant does not change. The result is the
+estimator without its gates, in which a single forest covers all rows, zeros
+included. On a computer the equivalence holds up to rounding, which can change
+which of two nearly equal splits a tree takes, as a different random seed
+would. Switching off gates and chaining together completes a two-by-two design,
 which shows where the two interact.
 
 Where the targets satisfy an accounting identity, a practitioner would impute
-all but one of them and compute the last. The net-worth-derived variants do
-so in the production-scale profile: they impute the three balance-sheet
+all but one of them and compute the last. The net-worth-derived variants do so
+in the production-scale profile. They impute the three balance-sheet
 components, chained or independently, and set net worth to their signed sum.
 They separate what chaining contributes through the identity from what it
 contributes through the dependence among the components.
 
-Baselines are implementations of standard methods:
-quantile-regression-forest, ordinary-least-squares, and
-linear quantile-regression imputers from \microimpute{}
-\citep{policyengine2025microimpute}, and distance hot-deck
-statistical matching from \pystatmatch{}, a Python port of the R package StatMatch
-\citep{dorazio2025statmatch}. The three \microimpute{} imputers return
-conditional quantiles, and the benchmark turns each into a sampler in the
-same way. The model predicts a grid of 99 quantile levels (0.01 to 0.99),
-and each receiver row takes the prediction at one level drawn uniformly
-from that grid. The level is drawn once per row and applied to every target
-of the row. The \microimpute{} forest is built on the same
-forest library as the full estimator \citep{johnson2024quantile}, but it is
-not one of its ablations. It applies the design weights by resampling its
-training rows once, at a fixed seed, in proportion to weight. It chains its
-targets. And it turns each requested quantile level into a draw from a
-ten-level conditional quantile grid (levels $1/11$ to $10/11$) at a randomly
-chosen index. Under the level sampling just described, that draws
-the lowest and highest levels 25 and 21 percent of the time, against 10
-percent each for a uniform draw. Its generator is re-seeded identically for
-every target, so all of a row's chained targets are read at the same index.
+The baselines are implementations of standard methods: quantile regression
+forest, ordinary least squares, and linear quantile regression imputers from
+\microimpute{} \citep{policyengine2025microimpute}, and distance hot-deck
+statistical matching from \pystatmatch{}, a Python port of the R package
+StatMatch \citep{dorazio2025statmatch}. The three \microimpute{} imputers
+return conditional quantiles, and the benchmark turns each into a sampler in
+the same way. The model predicts a grid of 99 quantile levels (0.01 to 0.99),
+and each receiver row takes the prediction at one level drawn uniformly from
+that grid, the same level for every target of the row.
+
+The \microimpute{} forest is built on the same forest library as the full
+estimator \citep{johnson2024quantile}, but it is not one of its ablations. It
+applies the design weights by resampling its training rows once, at a fixed
+seed, in proportion to weight, and it chains its targets. It turns each
+requested quantile level into a draw from a ten-level conditional quantile grid
+(levels $1/11$ to $10/11$), which draws the lowest and highest levels 25 and 21
+percent of the time, against 10 percent each for a uniform draw
+(Section~\ref{sec:limitations}).
 
 The four hot decks share one distance: Euclidean on the matching variables,
 which \pystatmatch{} standardizes by weighted moments when the donor weights
@@ -188,28 +160,24 @@ are unequal. They differ in the donor taken. The nearest-neighbour hot deck
 takes the closest donor, so the weights do not enter its choice. The weighted
 random hot deck draws one of the $\lceil\sqrt{n}\rceil$ nearest of the $n$
 donors with probability proportional to its weight
-\citep{dorazio2006statistical}. The random hot deck draws among the same
-donors with equal probability. It is a control and not a recommendation:
-the pair separates what the weights contribute from what the draw itself
-does, and under equal weights the two coincide. The constrained hot deck finds the assignment
-of least total distance in which no donor serves more than
-$\lceil n_{\text{receivers}} / n \rceil$ receivers. The cap counts receivers,
-and the weights enter that assignment only to break exact ties in distance,
-in favour of the higher-weight donor. Its assignment problem is dense, and at the
-population view's 20,000 receivers one split took thirteen minutes against
-seconds for every other method. It is skipped at that size by default, and
-we ran it on the population view once, with the size limit raised
-(Section~\ref{sec:results-harness}).
+\citep{dorazio2006statistical}. The random hot deck draws among the same donors
+with equal probability. It is a control: the pair separates what the weights
+contribute from what the draw itself does.
+
+The constrained hot deck finds the assignment of least total distance in which
+no donor serves more than $\lceil n_{\text{receivers}} / n \rceil$ receivers.
+The weights enter that assignment only to break exact ties in distance. At the
+population view's 20,000 receivers one split took thirteen minutes, so the
+method is skipped at that size by default, and we ran it there once with the
+size limit raised (Section~\ref{sec:results-harness}).
 
 \subsection{Joint metrics: the population-view harness}
 \label{sec:harness}
 
 Per-variable metrics cannot settle the question this paper asks, because a
-marginal metric cannot tell a conditional method from an unconditional one.
-For the joint distribution we use the population-view harness of
-\citet{ghenis2026popdgp}, of which this paper is the first application. This
-section summarizes what is needed to read the results; the framework's
-general treatment is in that work.
+marginal metric cannot tell a conditional method from an unconditional one. For
+the joint distribution we use the population-view harness of
+\citet{ghenis2026popdgp}, of which this paper is the first application.
 
 \landscapefloat{figure}{The population-view experiment}{fig:harness}{%
 \fitwidth{\tablefont\input{figures/harness_schematic}}}{%
@@ -223,65 +191,58 @@ held-out \scf{} sample on four metrics. The held-out sample is never used to
 fit a method, and the donor split itself is scored as a reference to show
 the size of sampling noise.}
 
-The harness treats each survey as a \emph{view} of one population: a subset
-of its variables, collected under one sampling design. A candidate file is
-scored by restricting it to a view's variables and comparing it, under its
-weights, with a held-out sample of that survey, the \emph{holdout}. Here
-there is one view, the \scf{}'s. Candidates are \cps{} households with
-imputed wealth, and they are compared with held-out \scf{} households on the
-shared predictors and wealth together (Figure~\ref{fig:harness}). The
-holdout is never used to fit a method, so no candidate is scored against
-data it was built from.
+The harness treats each survey as a \emph{view} of one population: a subset of
+its variables, collected under one sampling design. A candidate file is scored
+by restricting it to a view's variables and comparing it, under its weights,
+with a held-out sample of that survey, the \emph{holdout}. Here there is one
+view, the \scf{}'s. Candidates are \cps{} households with imputed wealth, and
+they are compared with held-out \scf{} households on the shared predictors and
+wealth together (Figure~\ref{fig:harness}). The holdout is never used to fit a
+method.
 
 The harness reports four metrics. Two of them compare every pair of points,
-which is costly on large samples. For those two, each sample larger than
-2,048 points is first reduced to 2,048 by a resample drawn in proportion to
-weight. We call this limit the \emph{subsample cap}, and we say a metric is
-capped when it applies and uncapped when the metric uses every row. Both
-capped metrics measure distances between points after each variable is
-standardized by the holdout's weighted mean and standard deviation, which
-puts the variables on a common scale.
+which is costly on large samples. For those two, each sample larger than 2,048
+points is first reduced to 2,048 by a resample drawn in proportion to weight.
+We call this limit the \emph{subsample cap}. A capped metric applies it, and an
+uncapped one uses every row. Both capped metrics measure distances between
+points after each variable is standardized by the holdout's weighted mean and
+standard deviation.
 
-\paragraph{Energy distance (capped; lower is better, 0 is perfect).}
-The weighted energy distance \citep{szekely2013energy} compares the two
-files as whole distributions. It is twice the weighted mean distance between
-a candidate point and a holdout point, minus the weighted mean distance
-between two candidate points and the weighted mean distance between two
-holdout points. It is zero when the two weighted samples have the same
-distribution and positive otherwise.
+\paragraph{Energy distance (capped; lower is better, 0 is perfect).} The
+weighted energy distance \citep{szekely2013energy} compares the two files as
+whole distributions. It is twice the weighted mean distance between a candidate
+point and a holdout point, minus the weighted mean distance between two
+candidate points and that between two holdout points. It is zero when the two
+weighted samples have the same distribution and positive otherwise.
 
-\paragraph{Coverage (capped; higher is better, 1 is perfect).} Coverage
-comes from the precision, recall, density, and coverage (\prdc{}) metrics
-of \citet{naeem2020reliable}. It is the weighted fraction of holdout points
-that have at least one candidate point within the distance to their
-fifth-nearest holdout neighbour. It asks whether the candidate reaches every
-neighbourhood the holdout occupies.
+\paragraph{Coverage (capped; higher is better, 1 is perfect).} Coverage comes
+from the precision, recall, density, and coverage (\prdc{}) metrics of
+\citet{naeem2020reliable}. It is the weighted fraction of holdout points that
+have at least one candidate point within the distance to their fifth-nearest
+holdout neighbour.
 
-\paragraph{Classifier two-sample test (uncapped; 0.5 is indistinguishable).}
-A gradient-boosted classifier is trained to tell candidate rows from
-holdout rows at equal class mass, and we report its cross-validated area
-under the ROC curve (AUC) \citep{lopezpaz2017revisiting}. We abbreviate the
-test as C2ST. An AUC of 0.5 means the classifier cannot separate the files;
-1.0 means it always can, so a lower AUC is better. The classifier can pick
-up any difference between the two files that it is able to learn, including
-broken dependence between variables whose marginals are each right, so it
-serves as a single overall test.
+\paragraph{Classifier two-sample test (uncapped; 0.5 is indistinguishable).} A
+gradient-boosted classifier is trained to tell candidate rows from holdout rows
+at equal class mass, and we report its cross-validated area under the ROC curve
+(AUC) \citep{lopezpaz2017revisiting}. We abbreviate the test as C2ST. An AUC of
+0.5 means the classifier cannot separate the files, so a lower AUC is better.
+The classifier can pick up any difference between the two files that it is able
+to learn, including broken dependence between variables whose marginals are
+each right.
 
-\paragraph{Tail metrics (uncapped; a ratio of 1 is perfect).} For each
-imputed column the harness reports its weighted Wasserstein-1 distance
+\paragraph{Tail metrics (uncapped; a ratio of 1 is perfect).} For each imputed
+column the harness reports its weighted Wasserstein-1 distance
 (Equation~\ref{eq:w1}) to the holdout, scaled by the holdout's weighted
-standard deviation, and the ratios of its weighted 90th and 99th percentiles
-to the holdout's. These were added after the first three metrics failed to
-capture an imputed 99th percentile of wealth that was double the holdout's
-(Section~\ref{sec:results-harness}). Wealth and income have heavy right
-tails, where a small share of households holds much of the total.
+standard deviation, and the ratios of its weighted 90th and 99th percentiles to
+the holdout's. These were added after the first three metrics failed to capture
+an imputed 99th percentile of wealth that was double the holdout's
+(Section~\ref{sec:results-harness}).
 
 We call the first three the \emph{joint metrics}, because each compares the
-shared predictors and wealth together, and the fourth the tail metrics,
-which look at one imputed column at a time. A \emph{sampling floor}, the
-donor split itself scored as a candidate, shows what ``as good as another
-sample of the survey'' means on each metric, including how much a tail ratio
-moves under sampling noise alone.
+shared predictors and wealth together, and the fourth the tail metrics, which
+look at one imputed column at a time. A \emph{sampling floor}, the donor split
+itself scored as a candidate, shows what ``as good as another sample of the
+survey'' means on each metric.
 
 \subsection{Marginal and stress metrics}
 \label{sec:metrics}
@@ -289,21 +250,19 @@ moves under sampling noise alone.
 All metrics are computed on held-out receiver rows under survey weights,
 with one exception noted under pinball loss.
 
-\paragraph{Pinball loss.} Pinball loss (also called quantile loss; we use
-\emph{pinball} throughout) scores predicted quantiles against realized
-values \citep{koenker2005quantile}.
-For a predicted quantile $\hat{q}_\tau$ and realized value $y$, the
-loss is $\rho_\tau(y - \hat{q}_\tau)$ with
-$\rho_\tau(u) = u\,(\tau - \mathbf{1}[u < 0])$; we average it, weighted,
-over the decile grid $\tau \in \{0.1, \ldots, 0.9\}$. A single stochastic
-draw carries no conditional quantiles, so $\hat{q}_\tau$ here is the
-$\tau$-quantile of the method's pooled receiver draw, read with every
-receiver row counted once, and it is scored against every held-out value
-under the receiver weights. As computed, pinball loss is therefore a
-marginal score. It does not test conditional calibration and cannot
-separate a conditional method from an unconditional one. Because the
-predicted quantiles are read without weights, it also favors a draw whose
-unweighted quantiles already match the weighted population.
+\paragraph{Pinball loss.} Pinball loss (also called quantile loss) scores
+predicted quantiles against realized values \citep{koenker2005quantile}. For a
+predicted quantile $\hat{q}_\tau$ and realized value $y$, the loss is
+$\rho_\tau(y - \hat{q}_\tau)$ with $\rho_\tau(u) = u\,(\tau - \mathbf{1}[u <
+0])$; we average it, weighted, over the decile grid $\tau \in \{0.1, \ldots,
+0.9\}$. A single stochastic draw carries no conditional quantiles, so
+$\hat{q}_\tau$ here is the $\tau$-quantile of the method's pooled receiver
+draw, read with every receiver row counted once, and it is scored against every
+held-out value under the receiver weights. As computed, pinball loss is
+therefore a marginal score, and it cannot separate a conditional method from an
+unconditional one. Because the predicted quantiles are read without weights, it
+also favors a draw whose unweighted quantiles already match the weighted
+population (Section~\ref{sec:results-scf}).
 
 \paragraph{Wasserstein-1 distance.} Marginal fit is scored by the weighted
 Wasserstein-1 distance to the weighted donor distribution,
@@ -311,47 +270,35 @@ Wasserstein-1 distance to the weighted donor distribution,
 W_1(F, G) = \int_0^1 \bigl| F^{-1}(u) - G^{-1}(u) \bigr|\, du ,
 \label{eq:w1}
 \end{equation}
-the average absolute gap between the two distributions' quantile functions,
-or equivalently the area between their CDFs. The subscript is the order:
-$W_1$ averages absolute quantile gaps in the variable's own units (dollars
-here), where $W_2$ would square them. We use order 1 because it is
-interpretable in dollars and does not let a single extreme quantile
-dominate the score quadratically.
+the average absolute gap between the two distributions' quantile functions.
+It is in the variable's own units (dollars here), and it does not let a
+single extreme quantile dominate the score quadratically, as $W_2$ would.
 
-\paragraph{Zero-share error.} The absolute difference between the
-candidate's and the donor's weighted share of exact zeros. It measures how
-well a method preserves the zero mass of a zero-inflated target.
+\paragraph{Zero-share error.} The absolute difference between the candidate's
+and the donor's weighted share of exact zeros.
 
-\paragraph{Reweighting fragility.} Fragility measures how much of a total
-one record could come to carry after a later reweighting, which is the
-landmine problem of Section~1. Suppose a calibration multiplies each
-record's weight $w_i$ by a factor between $1/\kappa$ and $\kappa$. The
-reweighting that concentrates the total most multiplies the largest
-contributor's weight by $\kappa$ and divides every other weight by $\kappa$.
-That record's share of the total is then
-$\kappa^2 c^* / (\kappa^2 c^* + S - c^*)$, where $c^*$ is the largest
-contribution $w_i |a_i|$ of a record with value $a_i$, and $S$ is the sum of
-all contributions. We report this share at $\kappa = 5$ for every method,
-next to the same quantity for the held-out true values. The truth's value is
-the exposure a faithful method should match, not minimize: a much lower
-value means the method spreads the total too evenly, and a much higher one
-means it has created an outsized record.
+\paragraph{Reweighting fragility.} Fragility measures how much of a total one
+record could come to carry after a later reweighting, which is the landmine
+problem of Section~1. Suppose a calibration multiplies each record's weight
+$w_i$ by a factor between $1/\kappa$ and $\kappa$. The reweighting that
+concentrates the total most multiplies the largest contributor's weight by
+$\kappa$ and divides every other weight by $\kappa$. That record's share of the
+total is then $\kappa^2 c^* / (\kappa^2 c^* + S - c^*)$, where $c^*$ is the
+largest contribution $w_i |a_i|$ of a record with value $a_i$, and $S$ is the
+sum of all contributions. We report this share at $\kappa = 5$ for every
+method, next to the same quantity for the held-out true values, which is the
+exposure a faithful method should match.
 
 \subsection{Protocol}
 \label{sec:protocol}
 
 Every task uses an 80/20 donor/receiver holdout repeated over ten seeds, with
 splits paired across methods: the split is a pure function of the seed, so
-every method fits and is scored on identical partitions. Task inputs are
-frozen once and pinned by hash; only the method varies within a sweep. All
-results tables are generated from the sweep artifacts by the repository's
-command line; no result is hand-entered. Where a method is unavailable or a
-metric undefined for a task, the cell is reported as absent rather than
-omitted.
-
-A direct test of conditional fit within each survey was added after the
-2025 replication had been scored. Its measures and results are in
-Appendix~\ref{app:conditional}.
+every method fits and is scored on identical partitions. Task inputs are frozen
+once and pinned by hash. All results tables are generated from the run files by
+the repository's command line, and no result is hand-entered. A direct test of
+conditional fit within each survey was added after the 2025 replication had
+been scored (Appendix~\ref{app:conditional}).
 
 \paragraph{Use of generative AI.} The code and the text of this study were
 written with an AI coding assistant, Claude Code (Anthropic). The models
