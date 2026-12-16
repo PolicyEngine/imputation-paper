@@ -33,6 +33,11 @@ below, float text in a 10 pt sans serif, and wide floats on landscape pages
 packages needs them installed first; Quarto's TinyTeX fetches missing
 packages on the first build.
 
+The journal asks for under 15,000 words, without tables, figures and
+references and with the appendices, and for an abstract of at most 250.
+`uv run imp words` prints the count for each section, and a test fails when
+the manuscript goes over either limit.
+
 ### SCF 2025 replication
 
 The paper's SCF experiments run on the 2022 wave. The 2025 wave (released
@@ -118,7 +123,9 @@ uv run imp tables
 
 The survey tasks use 30 seeds; the first ten are the sweep's. A test checks
 that each run's Wasserstein-1 distances equal the sweep's, cell for cell, on
-the seeds they share.
+the seeds they share. The paper's appendix gives the survey results. A longer
+account, with the results on the OpenML datasets, is in
+[`docs/conditional-fit.md`](docs/conditional-fit.md).
 
 One diagnostic variant sits beside those runs: the constrained hot deck with
 two uses allowed per donor, which is kept out of the method registry. Its
