@@ -303,3 +303,39 @@ def test_gate_table_counts_splits_and_prints_no_bold(tmp_path: Path) -> None:
         r"\quad -- gates that converge & 0.740 (0.000) & 0.070 (0.000) & 0 of 4" in text
     )
     assert r"\quad -- net worth derived & 0.740 (0.000) & 0.070 (0.000) & --" in text
+
+
+def test_the_constrained_hot_deck_comparison_quotes_the_committed_runs() -> None:
+    # The constrained hot deck was added to the population view after the gate
+    # check, so Section 5.5 restates its margin over the estimator with gates
+    # that converge. The sentence must match the two production-scale runs.
+    shipped, converging, seeds_above = [], [], []
+    for run, harness in RUN_PAIRS:
+        if run not in SCALE_RUNS:
+            continue
+        gates = pd.read_csv(RUNS / run / "gates_long.csv")
+        gates = gates[gates["metric"] == "c2st_auc"].pivot(
+            index="seed", columns="method", values="value"
+        )
+        committed = _read_long(RUNS / harness, "harness_long.csv")
+        assert committed is not None
+        deck = committed[
+            (committed["metric"] == "c2st_auc")
+            & (committed["method"] == "statmatch_constrained_hotdeck")
+        ].set_index("seed")["value"]
+        assert len(deck) == len(gates) == 10
+        shipped.append(100 * (deck - gates["populace_fit"]).mean())
+        gap = deck - gates["populace_fit_converging_gate"]
+        converging.append(100 * gap.mean())
+        seeds_above.append(int((gap > 0).sum()))
+    assert [round(value, 1) for value in converging] == [2.1, 2.8]
+    assert [round(value, 1) for value in shipped] == [0.6, 0.7]
+    assert seeds_above == [10, 10]
+    results = RUNS.parent / "paper" / "sections" / "results.tex"
+    text = " ".join(results.read_text().split())
+    assert "Six statements above use the full estimator's production-scale AUC" in text
+    assert (
+        "Sixth, the constrained hot deck's AUC is 2.1 points above the estimator's, "
+        "and 2.8 on the 2025 wave, on all ten seeds of each wave. The figures as "
+        "shipped give 0.6 and 0.7 points."
+    ) in text
