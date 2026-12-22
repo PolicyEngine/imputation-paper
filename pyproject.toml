@@ -43,8 +43,10 @@ methods = [
     "microimpute>=1,<2",
     # Nearest-neighbour-distance hot-deck statistical matching (a Python port of
     # R's StatMatch), the classical data-fusion baseline.
-    # Pinned to the packaging-fix commit (py-statmatch#12); repoint to a main
-    # SHA once that PR merges.
+    # Pinned to the commit the reported runs used, tagged
+    # imputation-paper-baseline in py-statmatch and on its main branch. Keep it
+    # there: from 0.2.0 on, ties and scaling follow R's StatMatch by default,
+    # so a newer version can pick other donors and change the results.
     "py-statmatch @ git+https://github.com/PolicyEngine/py-statmatch.git@094a242b9ecaafd08676b4b00d304c4116662dbf",
 ]
 viz = [

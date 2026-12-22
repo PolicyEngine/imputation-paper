@@ -146,9 +146,10 @@ weighted classifier two-sample AUC, and closed-form reweight fragility
 - microcosm-fit DataFrame front door: landed via
   [microcosm#290](https://github.com/PolicyEngine/microcosm/pull/290) (pinned by
   SHA until merged to main).
-- py-statmatch packaging fix: pinned by SHA
-  ([py-statmatch#12](https://github.com/PolicyEngine/py-statmatch/pull/12);
-  that repo's CI failures predate the PR).
+- py-statmatch: pinned by SHA to 094a242, the commit the reported runs used.
+  It reached main through
+  [py-statmatch#14](https://github.com/PolicyEngine/py-statmatch/pull/14)
+  (0.2.0), which changes the default ties and scaling, so the pin stays.
 - Adapters, metrics, views, task registry, `imp sweep`/`imp harness`:
   implemented with tests.
 - Remaining: data loaders finalize → full runs → results/discussion prose →
