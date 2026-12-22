@@ -13,43 +13,39 @@ values for the receiver's records
 \citep{little2002statistical, dorazio2006statistical}.
 
 Two properties of imputation for microsimulation distinguish it from generic
-missing-data problems. The first it shares with any imputation between
-surveys: both files are weighted samples. Each record stands in for a
-different number of population units, and the quantity of interest is a
-population distribution, not a sample one. An imputation model fit to
-unweighted records learns the sample's conditional distribution, which
-differs from the population's exactly when the design (or a prior
-calibration) correlates weights with outcomes. The second is specific to microsimulation
-data: the imputed file is not an endpoint. It is reweighted afterwards, when
-it is calibrated to administrative margins
-\citep{deville1992calibration, hainmueller2012entropy}, filtered to
-subpopulations, or stressed under reforms. An imputation that looks
-acceptable under the weights it shipped with can therefore fail under weights
-it never saw. A rare donor record carrying an extreme value at near-zero weight
-barely moves totals under the shipped weights; a later reweighting that
-assigns it mass turns it into a distortion of the population total. We refer to such records
-as \emph{landmines}. Section~\ref{sec:results-cps} applies a reweighting
-stress test for them to a within-survey task (Table~\ref{tab:fragility}),
-where it does not separate the weighted fit from the unweighted one.
+missing-data problems. The first it shares with any imputation between surveys:
+both files are weighted samples. Each record stands in for a different number
+of population units, and the quantity of interest is a population distribution,
+not a sample one. An imputation model fit to unweighted records learns the
+sample's conditional distribution, which differs from the population's when the
+design (or a prior calibration) correlates weights with outcomes.
+
+The second is specific to microsimulation data: the imputed file is not an
+endpoint. It is reweighted afterwards, when it is calibrated to administrative
+margins \citep{deville1992calibration, hainmueller2012entropy}, filtered to
+subpopulations, or stressed under reforms. A rare donor record carrying an
+extreme value at near-zero weight barely moves totals under the shipped
+weights, and a later reweighting that assigns it mass turns it into a
+distortion of the population total. We refer to such records as
+\emph{landmines}. Section~\ref{sec:results-cps} applies a reweighting stress
+test for them to a within-survey task, where it does not separate the weighted
+fit from the unweighted one.
 
 This paper presents and evaluates the imputation estimator of
-\populace{},\footnote{\populace{} was first released under the name
-Populace. Artifact and release identifiers created before the rename keep
-the legacy \texttt{populace} prefix, and the reproducibility pins in the
-data-availability section reference the repository at a pre-rename commit.}
+\populace{},\footnote{\populace{} was first released under the name Populace,
+and identifiers created before the rename keep the \texttt{populace} prefix.}
 \policyengine{}'s open-source microdata stack \citep{microcosm2026}. The
-estimator is a quantile regression forest with three design choices, each
-aimed at one of the problems above. A \emph{weighted bootstrap} puts survey
-weights into the training data of each forest, so that the forests learn
-weighted conditionals. \emph{Sign gates} classify each record's sign class
-(negative, zero, positive) before magnitudes are modeled, to keep the shares
-of zero and negative values in variables that have them, which are common
-in economic microdata \citep{mullahy1986specification, lambert1992zero}.
-\emph{Sequential chaining} conditions each imputed variable on
-the ones already drawn, to carry joint structure among targets through the
-imputation \citep{raghunathan2001multivariate, vanbuuren2011mice}. The interface
-enforces the first choice: fits are weighted by default, and an
-unweighted fit must be requested explicitly.
+estimator is a quantile regression forest with three design choices. A
+\emph{weighted bootstrap} puts survey weights into the training data of each
+forest, so that the forests learn weighted conditionals. \emph{Sign gates}
+classify each record's sign class (negative, zero, positive) before magnitudes
+are modeled, to keep the shares of zero and negative values
+\citep{mullahy1986specification, lambert1992zero}. \emph{Sequential chaining}
+conditions each imputed variable on the ones already drawn, to carry joint
+structure among targets through the imputation
+\citep{raghunathan2001multivariate, vanbuuren2011mice}. The interface enforces
+the first choice: fits are weighted by default, and an unweighted fit must be
+requested explicitly.
 
 We test the estimator on wealth and capital income, which have the features
 these choices are aimed at. From the \scf{} we impute household debt and net
@@ -81,28 +77,19 @@ quantile regression \citep{koenker1978regression}, and distance
 hot-deck statistical matching, with the donor chosen with and without its
 weight \citep{andridge2010review, dorazio2006statistical}, under a paired,
 repeated holdout protocol. Ablations switch off one design choice at a time,
-and gating and chaining together, so that each choice and the interaction of
-those two can be read. A closed-form fragility diagnostic
+and gating and chaining together. A closed-form fragility diagnostic
 measures each method's worst-case single-record exposure under bounded
-reweightings of the imputed file (the landmine problem).
+reweightings of the imputed file.
 \end{enumerate}
 
-One policy use shows why the joint distribution matters. Supplemental
-Security Income conditions eligibility on countable resources
-\citep{ssa2024ssi}, and the \cps{} does not observe wealth. Simulating the
-program's baseline caseload on the \cps{}, or a reform such as the SSI
-Savings Penalty Elimination Act, which would raise the resource limits
-\citep{ssi_spea_2025}, therefore requires imputed wealth, and the
-composition of the simulated caseload depends on how imputed wealth varies
-with demographics. This paper does not simulate the SSI caseload, and it
-does not score fit near the resource limits. Its population-view experiment
-(Section~\ref{sec:task-harness}) applies the harness of
-\citet{ghenis2026popdgp} to a broader question: whether households assembled
-from \cps{} demographics and imputed wealth can be told apart from households
-the \scf{} observed.
-
-The rest of the paper proceeds as follows. Section~2 situates the estimator in
-the survey-imputation literature. Section~3 specifies the estimator, the
-ablation design, the metrics, and the protocol. Section~4 describes the four
-benchmark tasks and their data. Section~5 reports results, Section~6
-discusses them and their limitations, and Section~7 concludes.
+One policy use shows why the joint distribution matters. Supplemental Security
+Income conditions eligibility on countable resources \citep{ssa2024ssi}, and
+the \cps{} does not observe wealth. Simulating the program's caseload on the
+\cps{}, or a reform such as the SSI Savings Penalty Elimination Act, which
+would raise the resource limits \citep{ssi_spea_2025}, therefore requires
+imputed wealth, and the composition of the simulated caseload depends on how
+imputed wealth varies with demographics. This paper does not simulate the SSI
+caseload or score fit near the resource limits. Its population-view experiment
+(Section~\ref{sec:task-harness}) asks a broader question: whether households
+assembled from \cps{} demographics and imputed wealth can be told apart from
+households the \scf{} observed.

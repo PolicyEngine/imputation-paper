@@ -375,6 +375,18 @@ def main(argv: list[str] | None = None) -> int:
         "harness_long.csv (from `imp sweep` / `imp harness`).",
     )
 
+    words = subcommands.add_parser(
+        "words",
+        help="Count the manuscript's words as the journal counts them: "
+        "without tables, figures and references, with the appendices.",
+    )
+    words.add_argument(
+        "--paper",
+        type=Path,
+        default=Path("paper"),
+        help="The directory that holds index.qmd, macros.tex and sections/.",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "demo":
@@ -483,4 +495,8 @@ def main(argv: list[str] | None = None) -> int:
         from imputation_paper.cli.figures import make_figures
 
         return make_figures(args.run_dir)
+    if args.command == "words":
+        from imputation_paper.cli.words import run_words
+
+        return run_words(args.paper)
     raise AssertionError(f"Unhandled command {args.command!r}.")  # pragma: no cover

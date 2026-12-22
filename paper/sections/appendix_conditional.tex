@@ -2,68 +2,48 @@
 \label{app:conditional}
 
 The within-survey tables of Section~\ref{sec:results} compare one imputed
-variable at a time with the donor's distribution. This appendix tests
-conditional fit directly. The test was added after the 2025 replication had
-been scored, so no rule was fixed for it in advance, and the two waves are
-reported on the same footing. Section~\ref{sec:discussion-matching} gives
-its main result.
+variable at a time with the donor's distribution. They cannot tell a method
+that follows the predictors from one that draws each variable from the right
+distribution and ignores them. Within a survey the receivers' true values are
+known, so conditional fit can be tested directly. The test was added after the
+2025 replication had been scored, so no rule was fixed for it in advance, and
+the two waves are reported on the same footing.
+\texttt{docs/conditional-fit.md} in the paper's repository has a longer
+account, with the results on the OpenML datasets.
 
 \subsection{Measures}
 \label{app:conditional-measures}
 
-\paragraph{Paired classifier test.} The within-survey metrics of
-Section~\ref{sec:metrics} look at one imputed variable at a time. They
-cannot tell a method that follows the predictors from one that draws each
-variable from the right distribution and ignores them. Within a survey the
-receivers' true values are known, so conditional fit can be tested
-directly.
+\paragraph{Paired classifier test.} We make two copies of the receiver rows.
+One copy carries each row's true target values and the other carries the
+imputed ones. The predictors and the weights are the same in both. A
+gradient-boosted classifier is trained to tell the two copies apart from the
+predictors and the targets together, and we report its cross-validated AUC
+under the receiver weights, with both copies of a row in the same fold. Because
+the predictors are identical in the two copies, the classifier can separate
+them only through how the targets vary with the predictors and with each other.
+An AUC of 0.5 means it cannot separate them. This test differs from the
+classifier two-sample test of Section~\ref{sec:harness}, which compares two
+different sets of households.
 
-We make two copies of the receiver rows. One copy carries each row's true
-target values and the other carries the imputed ones. The predictors and the
-weights are the same in both. A gradient-boosted classifier is trained to
-tell the two copies apart from the predictors and the targets together, and
-we report its cross-validated AUC under the receiver weights. Both copies of
-a row sit in the same fold, so the classifier is never tested on a row whose
-other copy it was trained on. Because the predictors are identical in the
-two copies, the classifier can separate them only through how the targets
-vary with the predictors and with each other. An AUC of 0.5 means it cannot
-separate them, and a lower AUC is better.
-
-This test differs from the classifier two-sample test of
-Section~\ref{sec:harness}, which compares two different sets of households.
-To show how far its AUC moves by chance, we repeat it with the labels of a
-random half of the rows swapped. If the imputed values followed the true
-conditional distribution, either copy of a row could carry either label, so
-the repeat is a draw from the test's distribution when the imputation is
-right. We call its result the null AUC.
+To show how far the AUC moves by chance, we repeat the test with the labels of
+a random half of the rows swapped. If the imputation were right, either copy of
+a row could carry either label, so the repeat shows the test's spread in that
+case. We call its result the null AUC.
 
 \paragraph{Wasserstein-1 distance within groups.} The classifier counts
-households. Every receiver has the same say in it, whatever its wealth, so a
-method can score well while misplacing a few very large values, and those
-are what move a total. We therefore pair the classifier with a conditional
-measure in dollars. The receivers are divided into groups of similar
-households. Within each group we compute the weighted $W_1$ distance between
-the imputed values and the same rows' true values. We report the average of
-the group distances, weighted by each group's total weight.
+households, so a method can score well while misplacing a few very large
+values, and those are what move a total. We therefore pair it with a measure in
+dollars. The receivers are divided into groups by income or earnings and by
+age, the same for every split and method (the table notes give them). Within
+each group we compute the weighted $W_1$ distance between the imputed values
+and the same rows' true values. We report the average of the group distances,
+weighted by each group's total weight, and each target's imputed total as a
+multiple of the survey's.
 
-In the \scf{} task the groups are the fifths of household income crossed
-with three age bands (under 40, 40 to 64, and 65 or over), 15 in all. In the
-\cps{} task they are the adults with no earnings and the thirds of those with
-earnings, crossed with the same age bands, 12 in all. The cut points are
-weighted quantiles of the task's full sample, so every split and every
-method is scored on the same groups. A group with fewer than five receivers
-in a split is left out of that split's average.
-
-\paragraph{Imputed total.} Beside the within-group distance we report each
-target's imputed total as a multiple of the survey's. It is the weighted
-mean of the imputed values over the receivers, divided by the weighted mean
-of the true values in the task's full sample. A value of 1 reproduces the
-survey's total.
-
-\paragraph{Seeds.} The three measures refit every method on the same splits
-with the same seeds as the within-survey tables, so they score the same
-draws. On the three survey tasks they use 30 seeds, the ten of the other
-tables and twenty more. On the OpenML datasets they use the ten.
+\paragraph{Seeds.} Every method is refitted on the splits and seeds of the
+within-survey tables, so the measures score the same draws, and on twenty more
+seeds, 30 in all.
 
 \subsection{Results}
 \label{app:conditional-results}
@@ -84,163 +64,87 @@ Notes: Table~\ref{tab:conditional-scf} on the 2025 wave, with the same seeds, co
 \generatedtable[2pt]{conditional_fit_cps_components}}{%
 Notes: Interest and dividend income are imputed for adults, as in Table~\ref{tab:cps-components}. Classifier AUC, null AUC and total are defined as in Table~\ref{tab:conditional-scf}. $W_1$ in groups is the Wasserstein-1 distance between imputed and true values within 12 groups of receivers (adults with no earnings and thirds of those with earnings, by three age bands), averaged by group weight, in dollars. Cells are means over 30 paired seeds, with the standard deviation across seeds in parentheses. Bold marks the AUC closest to 0.5 and the lowest distance; the null AUC and the totals are not ranked. Rows indented beneath the full estimator are the estimator with design choices switched off. The row indented beneath the constrained hot deck allows each donor two uses where the method allows one; it is a diagnostic and not one of the paper's methods. The other rows are baselines (Table~\ref{tab:methods}). Source: authors' calculations from the 2025 \cps{} ASEC.}
 
-\paragraph{The classifier puts the constrained hot deck first.} On the
-\scf{} the constrained hot deck's AUC is the closest to 0.5 of any method,
-at 0.526 on the 2022 wave and 0.519 on the 2025 wave. The full estimator's is
-0.561 and 0.564, and the hot deck's is the lower of the two in 27 and 29 of
-the 30 seeds. For scale, the full estimator's null AUC has a standard
-deviation of 0.029 and 0.025 across seeds, so the two methods are 1.2 and
-1.8 of those standard deviations apart.
+\paragraph{The classifier puts the constrained hot deck first.} On the \scf{}
+the constrained hot deck's AUC is the closest to 0.5 of any method, at 0.526 on
+the 2022 wave and 0.519 on the 2025 wave. The full estimator's is 0.561 and
+0.564, and the hot deck's is the lower of the two in 27 and 29 of the 30 seeds.
+The two are 1.2 and 1.8 standard deviations of the full estimator's null AUC
+apart. The nearest-neighbour hot deck is close to the full estimator (0.573 and
+0.569). The random and the weighted random hot decks are behind it (0.609 to
+0.613), the second in every seed of both waves.
 
-The nearest-neighbour hot deck is close to the full estimator (0.573 and
-0.569; the estimator's AUC is the lower in 17 and 16 of the 30 seeds). The
-two hot decks that draw among the nearest donors are behind it. The random
-hot deck scores 0.609 and 0.613. The weighted random hot deck scores 0.611
-and 0.612, higher than the full estimator in every seed of both waves.
-
-The methods the classifier separates most easily from the truth are the two
-linear ones and the draw that ignores the predictors. OLS scores 0.977 and
-0.970, linear quantile regression 0.888 and 0.860, and the weighted marginal
-draw 0.790 and 0.789. The \microimpute{} forest scores 0.689 and 0.683.
-
-\paragraph{The constrained hot deck's lead comes from its limit on donor
-use.} The constrained hot deck lets a donor serve at most as many receivers
-as there are receivers for each donor, rounded up
-(Section~\ref{sec:ablations}). The test holds out one row for every four
-donors, so the limit is one, and no donor's record is given to two
-receivers. The receivers' true values are like that too. On the \scf{}, 3.7
-and 2.8 percent of the receivers with non-zero net worth have the same value
-as another receiver. Under the constrained hot deck the share is 3.5 and 3.2
-percent. Under the nearest-neighbour hot deck it is 31 and 30 percent, and
+\paragraph{The lead comes from the limit on donor use.} The constrained hot
+deck lets a donor serve at most as many receivers as there are receivers for
+each donor, rounded up (Section~\ref{sec:ablations}). The test holds out one
+row for every four donors, so the limit is one, and no donor's record is given
+to two receivers. The receivers' true values rarely repeat either. On the
+\scf{}, 3.7 and 2.8 percent of the receivers with non-zero net worth have the
+same value as another receiver. Under the constrained hot deck the share is 3.5
+and 3.2 percent, under the nearest-neighbour hot deck 31 and 30 percent, and
 under the full estimator 39 and 38 percent. A classifier can learn that
 receivers with similar predictors were given the same value.
 
 To test whether the limit is what the classifier rewards, we reran the
-constrained hot deck with two uses allowed per donor and nothing else
-changed. It is the row beneath the constrained hot deck in
-Tables~\ref{tab:conditional-scf}, \ref{tab:conditional-scf-2025}
-and~\ref{tab:conditional-cps}. Its AUC rises from 0.526 to 0.563 on the 2022
-wave, from 0.519 to 0.562 on the 2025 wave, and from 0.504 to 0.550 on the
-\cps{}, in every one of the 30 seeds. With two uses the hot deck is level
-with the full estimator on the \scf{} (0.561 and 0.564) and behind it on the
-\cps{} (0.534), and 30 and 29 percent of its receivers share a value.
-
-The lead is therefore not evidence that a matched record is a closer
-conditional draw than the forest's. It shows that the hot deck hands out its
-donors without repeating one, and this test's split is what allows that. A
-limit of one use can hold only where donors outnumber receivers. A file
-imputed onto many more receivers than there are donors must repeat donor
-records under any method that draws from them. On the \cps{} the true
-amounts repeat as well (71 percent of receivers with interest income share
-its amount with another receiver), so the share of repeated values is not
-informative there, and the two-use result is the evidence.
+constrained hot deck with two uses allowed per donor and nothing else changed
+(the row beneath it in the three tables). Its AUC rises from 0.526 to 0.563 on
+the 2022 wave, from 0.519 to 0.562 on the 2025 wave, and from 0.504 to 0.550 on
+the \cps{}, in every one of the 30 seeds. With two uses the hot deck is level
+with the full estimator on the \scf{} and behind it on the \cps{} (0.534). The
+lead is therefore not evidence that a matched record is a closer conditional
+draw than the forest's. A limit of one use can hold only where donors outnumber
+receivers.
 
 \paragraph{In dollars the order reverses on the \scf{}.} The constrained hot
 deck does not use the weights when it chooses a donor, and the \scf{}
-oversamples wealthy households. Its imputed net worth adds up to 1.97 times
-the survey's total on the 2022 wave and 1.32 times on the 2025 wave. The
-full estimator's adds up to 0.98 and 1.00 times. The nearest-neighbour and
-random hot decks, which also choose donors without the weights, overstate
-the total by similar amounts (1.80 and 2.05 times on the 2022 wave, 1.35 and
-1.41 on the 2025 wave). So does the unweighted ablation (2.14 and 1.57). The
-classifier does not show this, because the households that are given too
-much wealth are few.
+oversamples wealthy households. Its imputed net worth adds up to 1.97 times the
+survey's total on the 2022 wave and 1.32 times on the 2025 wave. The full
+estimator's adds up to 0.98 and 1.00 times. The nearest-neighbour and random
+hot decks and the unweighted ablation, which also choose or fit without the
+weights, impute 1.35 to 2.14 times the survey's total. The classifier does not
+show this, because the households that are given too much wealth are few.
 
 The within-group distance does show it. On net worth the full estimator's
 distance is the lowest of any method on both waves, 431 and 405 thousand
 dollars. The weighted random hot deck's is 1.4 times the estimator's on both
 waves, the constrained hot deck's is 2.9 and 1.6 times, and the
-nearest-neighbour hot deck's is 2.6 and 1.8 times. Against each of the
-three, the estimator's distance is the lower in 28 or 29 of the 30 seeds.
+nearest-neighbour hot deck's is 2.6 and 1.8 times. Against each of the three,
+the estimator's distance is the lower in 28 or 29 of the 30 seeds. On debt,
+which has no comparable tail, the three hot decks are 4 to 19 percent above the
+estimator.
 
-On debt, which has no comparable tail, the methods are closer. The full
-estimator's distance is the lowest on the 2022 wave and 1 percent above the
-lowest, the \microimpute{} forest's, on the 2025 wave. The
-nearest-neighbour, weighted random and constrained hot decks are 4 to 19
-percent above the estimator, and every method's debt total is between 0.94
-and 1.22 times the survey's.
+The two measures therefore disagree on the \scf{} about the constrained hot
+deck and about the unweighted ablation, whose AUC (0.546 and 0.542) is below
+the full estimator's. They agree about the weighted random hot deck, which is
+behind the full estimator on both.
 
-The two measures therefore disagree about the constrained hot deck on the
-\scf{}. It is the method the classifier finds hardest to tell from the
-truth, and it doubles the wealth total on the 2022 wave. The measures agree
-about the weighted random hot deck, which is behind the full estimator on
-both. The unweighted ablation shows the same disagreement as the constrained
-hot deck. Its AUC (0.546 and 0.542) is lower than the full estimator's in 21
-and 24 of the 30 seeds, and its net-worth total is 2.14 and 1.57 times the
-survey's.
-
-\paragraph{On the \cps{} the constrained hot deck is at least level on every
-measure.} The \cps{} person weights carry little information about the two
-targets, and neither target has a tail like net worth's. The constrained hot
-deck's AUC is 0.504, against 0.534 for the full estimator, and it is the
-lower of the two in 29 of the 30 seeds. The full estimator's null AUC has a
-standard deviation of 0.010 across seeds, so the two are about three of
-those standard deviations apart. In dollars the two are level. The hot
-deck's within-group distances are 4 and 8 percent below the estimator's on
-interest and dividends, each less than two standard errors of the paired
-difference, and its totals are 0.99 and 1.06 times the survey's against the
-estimator's 1.02 and 1.04.
-
-The weighted random hot deck is also ahead of the full estimator on the
-classifier here (0.525, lower in 23 of the 30 seeds) and level with it in
-dollars. The nearest-neighbour hot deck is behind on both. Its AUC is 0.694
-and its totals are 0.82 and 0.80 times the survey's. It takes the first of
-several donors at the same distance, and most receivers on this task have
-such ties (Section~\ref{sec:limitations}). We did not vary that rule. The unweighted ablation
-is at least level with the full estimator on every measure in the table.
-Its AUC is 0.521, lower in 27 of the 30 seeds, and its within-group distance
-on interest is 6 percent lower.
+\paragraph{On the \cps{} the constrained hot deck is at least level.} The
+\cps{} person weights carry little information about the two targets, and
+neither target has a tail like net worth's. The constrained hot deck's AUC is
+0.504, against 0.534 for the full estimator, and it is the lower of the two in
+29 of the 30 seeds. In dollars the two are level. The weighted random hot deck
+(0.525) and the unweighted ablation (0.521) are also ahead of the full
+estimator on the classifier and level with it in dollars. The nearest-neighbour
+hot deck is behind on both, with an AUC of 0.694 and totals of 0.82 and 0.80
+times the survey's. It takes the first of several donors at the same distance,
+and most receivers on this task have such ties (Section~\ref{sec:limitations}).
 
 \paragraph{Switching off chaining or the gates raises the estimator's AUC.}
 Fitting the targets independently raises the AUC from 0.561 to 0.587 on the
-2022 wave, from 0.564 to 0.585 on the 2025 wave, and from 0.534 to 0.579 on
-the \cps{}. Switching the gates off raises it to 0.578, 0.590 and 0.566. On
-the \cps{} each rise holds in all 30 seeds. On the \scf{} the rise from
-switching chaining off holds in 24 and 26 seeds and the rise from switching
-the gates off in 21 and 20.
-
-The marginal metrics of Section~\ref{sec:results-ablations} showed no effect
-of chaining on the \cps{} while the gates were on, because they score one
-variable at a time. The classifier scores the targets together and does show
-one. The dollar measures move little with either switch. With chaining or
-the gates off, every within-group distance is within 13 percent of the full
-estimator's, and the totals stay between 0.94 and 1.06 times the survey's.
-The exception is the dividend total with the gates off, which falls to 0.72
-of the survey's (0.78 with chaining off as well).
-
-\paragraph{On the OpenML datasets the hot decks' scores depend on the units
-of the predictors.} These six datasets have uniform weights and one target,
-and each was run on ten seeds. With uniform weights the matching package
-does not standardize the predictors, so the hot decks match on their
-original units there (Section~\ref{sec:limitations}). The constrained hot
-deck's AUC is lower than the full estimator's in all ten seeds on three
-datasets: \texttt{abalone} (0.506 against 0.560), \texttt{brazilian\_houses}
-(0.507 against 0.526), and \texttt{onlinenewspopularity} (0.522 against
-0.547). The two are level on \texttt{space\_ga} (0.543 and 0.557). The
-estimator's AUC is lower than every hot deck's on \texttt{elevators} (0.547,
-against 0.619 for the constrained hot deck) and \texttt{house\_sales} (0.535
-against 0.718). We did not rerun the hot decks on standardized predictors,
-so we do not read those two datasets as evidence for the estimator. On the
-other three the weights are uniform, so the constrained hot deck's lead
-cannot come from the weights. Its limit there is one use per donor, as on
-the survey tasks.
+2022 wave, from 0.564 to 0.585 on the 2025 wave, and from 0.534 to 0.579 on the
+\cps{}. Switching the gates off raises it to 0.578, 0.590 and 0.566. Each rise
+holds in all 30 seeds on the \cps{} and in 20 to 26 on the \scf{}. The marginal
+metrics of Section~\ref{sec:results-ablations} showed no effect of chaining on
+the \cps{} while the gates were on, because they score one variable at a time.
+The dollar measures move little with either switch, except for the dividend
+total with the gates off, which falls to 0.72 of the survey's.
 
 \paragraph{What the test shows, and its limits.} The metrics of
-Section~\ref{sec:results} left open whether the methods were as close as
-they looked. The direct test shows that they differ. It does not say which
-method is better, because that depends on the use. The classifier gives
-every household the same say. The dollar measures are moved by the few
-households that hold most of the wealth. A file used to cost a policy that
-bears on wealth depends on totals and on the top of the distribution, which
-the dollar measures score. The classifier's order also depends on the test's
+Section~\ref{sec:results} left open whether the methods were as close as they
+looked, and the direct test shows that they differ. It does not say which
+method is better, because that depends on the use. The classifier gives every
+household the same say, and the dollar measures are moved by the few households
+that hold most of the wealth. The classifier's order also depends on the test's
 split. Where donors outnumber receivers, a method that never repeats a donor
-scores best on it. A production file has many more receivers than donors,
-and no method that draws from donor records can avoid repeating them there
-(Section~\ref{sec:results-harness}).
-
-Two limits apply. The survey tasks have three to ten predictors and at most
-four targets, and no task here tests whether the comparison changes when
-there are more predictors and close donors become scarce. And the test was
-run with four donors for each receiver, which is what lets a limit of one
-use per donor hold. We ran one other limit and no other split
-(Section~\ref{sec:future}).
+scores best on it, and a production file has many more receivers than donors
+(Section~\ref{sec:results-harness}). Section~\ref{sec:future} lists the splits
+and the tasks we did not run.

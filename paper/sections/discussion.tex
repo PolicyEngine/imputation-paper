@@ -7,74 +7,34 @@
 The ablations attribute the estimator's behavior to its three design
 choices.
 
-\paragraph{Weighting.} Of the three, weighting has the largest effect, and
-it has that effect where the survey design is informative, which in this
-paper means the \scf{}. The \scf{}'s list sample oversamples wealthy
-households. Without the weighted bootstrap the estimator is six times worse
-on net-worth marginal fit within the donor survey (4.3 times on the 2025
-wave), and on the population view its imputed 99th percentile is 1.9 to 2.3
-times the holdout's (1.8 on the 2025 wave), against 0.70 to 0.77 with the
-weights. That effect is larger than the gap between the full estimator and
-every competing method except OLS and the random hot deck, whose draw also
-ignores the weights.
+\paragraph{Weighting.} Weighting has the largest effect of the three, and it
+has that effect where the survey design is informative, which in this paper
+means the \scf{}. There the effect is larger than the gap between the full
+estimator and every competing method except OLS and the random hot deck, whose
+draw also ignores the weights.
 
 On the \cps{} components task, no effect of weighting exceeds its dispersion
-across seeds (dividend $W_1$ rises by 36, sd 47, without it). We read that
-as a sign that the \cps{} person weights carry little information about
-these outcomes. Among adults of the same age, sex, and employment income, an
-adult's weight says little about their interest or dividend income, so a fit
-that ignores the weights learns nearly the same conditional distributions.
-We infer this from the null result and did not test it directly. An analyst
-cannot always know in advance which of the two situations a survey is in,
-which is the argument for making the weighted fit the default and the
-unweighted fit an explicit request. On the population view the weighted
-fit's imputed 99th percentile is below the holdout's, which
-Section~\ref{sec:results-harness} traces to the receivers, and the
-unweighted fit's is above it.
+across seeds. We read that as a sign that the \cps{} person weights carry
+little information about these outcomes. Among adults of the same age, sex, and
+employment income, an adult's weight says little about their interest or
+dividend income. We infer this from the null result and did not test it
+directly. An analyst cannot always know in advance which of the two situations
+a survey is in, which is the argument for making the weighted fit the default
+and the unweighted fit an explicit request.
 
-\paragraph{Gating.} Within the estimator, the gates are what keep the share
-of zeros right. With its gates off, the estimator misses the dividend zero
-share by 7.2 percentage points instead of 0.6 (4.3 with chaining off as
-well), and the \scf{} debt zero share by 7.2 instead of 2.0. The mechanism
-we propose, a forest that pools leaf samples and so draws a spike at zero
-too often, is reproduced by a synthetic test. It is not measured in these
-runs, which record the size of a miss and not its sign. Methods that donate
-or resample observed values hold the zero share without a gate. On the
-population view's joint metrics every gates-off row sits within one floor
-standard deviation of its gated counterpart. At production scale the gated
-counterpart is the full estimator, whose sign gate for net worth failed on
-most splits (Section~\ref{sec:results-harness}). With gates that converge
-its AUC is 1.2 points below the gates-off row's, and 1.4 on the 2025 wave,
-on every seed, which is still within one floor standard deviation.
+\paragraph{Gating.} Within the estimator, the gates are what keep the share of
+zeros right. A synthetic test in the repository reproduces the mechanism we
+propose: a forest that pools leaf samples across trees draws a spike at zero
+too often. It is not measured in these runs, which record the size of a miss
+and not its sign. Methods that donate or resample observed values hold the zero
+share without a gate.
 
 \paragraph{Chaining.} Chaining matters where the targets must satisfy a
 relationship among themselves, and there most of its effect comes from that
-relationship. In the two-target task the unchained ablation stays within
-half a floor standard deviation of the full estimator. Fitting four
-balance-sheet items independently costs 5.8 AUC points (4.9 on the 2025
-wave), and 7.3 and 7.0 against the estimator with gates that converge
-(Section~\ref{sec:results-harness}). When each item is imputed on its own, each has the right
-distribution, but for a given household the imputed net worth no longer
-equals the imputed assets minus the imputed debt. A metric that looks at one
-variable at a time cannot detect that, because nothing is wrong with any one
-variable. On the 2022 wave only the classifier test, which sees all of a
-household's variables together, shows the cost. On the 2025 wave one
-single-variable metric also moves: the unchained net-worth $W_1$/sd rises
-from 0.048 to 0.062.
-
-Computing net worth from three independently imputed components removes the
-5.8-point cost. Chaining those three scores 1.2 points lower still, which is
-about half a floor standard deviation and holds on all ten paired seeds. On
-this balance sheet, computing net worth from the identity did better than
-having the forests learn it as a fourth chained target, by 1.7 points (0.8
-floor standard deviations; 2.5 points on the 2025 wave). That gap came from
-the sign gate for net worth, which failed on most splits. With gates that
-converge it is 0.2 points, and 0.4 on the 2025 wave.
-
-Where the data do not call for a design choice, keeping it on costs little.
-On the 2022 wave the unweighted ablation is slightly ahead on the \scf{}
-debt zero share, and it is ahead on the OpenML suite, whose weights are
-uniform.
+relationship. Computing net worth from three independently imputed components
+removes the cost of fitting a balance sheet's items independently, and with
+gates that converge it scores the same as having the forests learn net worth as
+a fourth chained target.
 
 \subsection{Comparison with matching}
 \label{sec:discussion-matching}
@@ -84,83 +44,65 @@ does better depends on which hot deck it is, on the survey, and on whether
 the measure counts households or dollars.
 
 Within a survey, a hot deck that draws its donor among the nearest in
-proportion to weight equals the full estimator on marginal fit, where the
-nearest-neighbour hot deck is 3.7 times worse on \scf{} net worth. That gap
-comes from choosing the donor without the weights, not from matching as
-such. On the 2022 \scf{}, whose weights are informative, the same draw
-without the weights closes none of it (about a quarter on the 2025 wave). On
-the \cps{} the draw closes it with or without the weights. All four hot
-decks preserve the share of zeros, because they donate observed values.
+proportion to weight equals the full estimator on marginal fit, and all four
+hot decks preserve the share of zeros, because they donate observed values.
 
-On the population view the order of the hot decks reverses. The weighted
-random hot deck is weaker than the nearest-neighbour one on the classifier
-test and, on the 2022 wave, in the extreme tail (on the 2025 wave at
-production scale its tail is the better of the two). The full estimator's
-AUC is lower than both hot decks' in the minimal profile (by 2.1 and 2.9
-points). At production scale it is lower by 0.7 and 1.6 points as specified,
-and by 2.4 and 3.3 with net worth derived. Those margins run from a third of
-the floor's seed-to-seed standard deviation to one and a half times it, and
-on the 2025 wave at scale the nearest-neighbour hot deck's AUC is the lower
-of the two by 0.3 points. The figures as specified at scale include the
-failure of the sign gate for net worth. With gates that converge the full
-estimator's AUC is lower than the two hot decks' by 2.2 and 3.1 points, and
-by 1.8 and 3.3 on the 2025 wave, on every seed. The constrained hot deck, which has the best
-marginal fit on several within-survey columns, does not carry that over
-either. Its AUC on the population view is 0.6 to 2.5 points above the
-estimator's across the two profiles and waves, and its imputed 99th
-percentile of net worth is 4.9 to 8.4 times the holdout's, because its limit
-of six uses per donor there forces nearly even use of the donors
-(Section~\ref{sec:results-harness}).
+On the population view the full estimator's AUC is lower than the
+nearest-neighbour and weighted random hot decks' in the minimal profile (by 2.1
+and 2.9 points). At production scale it is lower by 0.7 and 1.6 points as
+shipped, and by 2.4 and 3.3 with net worth derived. Those margins run from a
+third of the floor's seed-to-seed standard deviation to one and a half times
+it, and on the 2025 wave at scale the nearest-neighbour hot deck's AUC is the
+lower of the two by 0.3 points. With gates that converge the full estimator's
+AUC is lower than the two hot decks' by 2.2 and 3.1 points, and by 1.8 and 3.3
+on the 2025 wave, on every seed.
 
-Appendix~\ref{app:conditional} reports a direct test of conditional fit
-within each survey, added after the 2025 replication had been scored. A
-classifier tries to tell the receivers' true values from the imputed ones
-given the predictors, and an AUC of 0.5 means it cannot. The constrained hot
-deck comes closest on all three survey tasks, at 0.526 and 0.519 on the two
-\scf{} waves and 0.504 on the \cps{}, against the full estimator's 0.561,
-0.564 and 0.534. That lead comes from the hot deck's limit of one use per
-donor, which the test's four donors for each receiver allow, and not from
-closer matches. With two uses allowed, its AUC is level with the estimator's
-on the \scf{} (0.563 and 0.562) and behind it on the \cps{} (0.550). In
-dollars the order reverses on the \scf{}. The constrained hot deck chooses
-donors without the weights, and its imputed net worth adds up to 1.97 and
-1.32 times the survey's total, against the estimator's 0.98 and 1.00. The
-weighted random hot deck, which chooses donors by weight, is behind the
-estimator on the \scf{} on both measures and ahead of it on the \cps{}
-classifier (0.525 against 0.534).
+What the full estimator adds over matching is therefore not within-survey
+marginal fit, once the donor is chosen with the weights, and not the zero mass.
+It is a margin on the joint metrics of about one floor standard deviation. The
+constrained hot deck, which has the best marginal fit on several within-survey
+columns, does not carry that over. Its AUC on the population view is above the
+estimator's in both profiles and waves, and its imputed 99th percentile of net
+worth is 4.9 to 8.4 times the holdout's.
+
+Appendix~\ref{app:conditional} reports a direct test of conditional fit within
+each survey, added after the 2025 replication had been scored. Its classifier
+tries to tell the receivers' true values from the imputed ones given the
+predictors, and an AUC of 0.5 means it cannot. The constrained hot deck comes
+closest on all three survey tasks, at 0.526 and 0.519 on the two \scf{} waves
+and 0.504 on the \cps{}, against the full estimator's 0.561, 0.564 and 0.534.
+That lead comes from the hot deck's limit of one use per donor, which the
+test's four donors for each receiver allow, and not from closer matches. With
+two uses allowed, its AUC is level with the estimator's on the \scf{} and
+behind it on the \cps{}. In dollars the order reverses on the \scf{}. The
+constrained hot deck's imputed net worth adds up to 1.97 and 1.32 times the
+survey's total, against the estimator's 0.98 and 1.00. The weighted random hot
+deck is behind the estimator on the \scf{} on both measures and ahead of it on
+the \cps{} classifier (0.525 against 0.534).
 
 \subsection{What the evaluation shows}
 \label{sec:discussion-evaluation}
 
-Three points concern how imputed files are evaluated.
+Two points concern how imputed files are evaluated.
 
-First, marginal metrics do not separate a draw that ignores the predictors
-from methods that use them. An unconditional weighted draw from the donor
-marginal has the best pinball loss on the \scf{} as coded (read under
-receiver weights it ties the full estimator) and ties for second of the ten
-methods on the OpenML suite, although it carries no conditional structure.
-On the four within-survey $W_1$ columns it ranks sixth or seventh of
-thirteen. At production scale the classifier separates it from the holdout
-at an AUC of 0.968, against the full estimator's 0.761.
+First, marginal metrics do not separate a draw that ignores the predictors from
+methods that use them. The weighted marginal draw has the best pinball loss on
+the \scf{} as coded and ties for second of the ten methods on the OpenML
+datasets. At production scale the classifier separates it from the holdout at
+an AUC of 0.968, against the full estimator's 0.761. The classifier test
+measures what the marginal metrics cannot: whether imputed wealth varies with
+demographics as it does in the data.
 
-Second, the joint metrics miss an error confined to the tail. All three
-tied the unweighted ablation with the full estimator while its imputed
-net-worth 99th percentile was double the holdout's. Energy distance and
-coverage are computed on subsamples of 2,048 points, of which the households
-in the inflated tail are a small share, and we attribute their tie to that.
-The classifier uses every row and tied too, and we did not vary the cap. We
-found the inflation by comparing weighted quantiles directly, and the
-uncapped tail metrics were added to the harness as a result. We take from
+Second, the joint metrics miss an error confined to the tail. All three tied
+the unweighted ablation with the full estimator while its imputed net-worth
+99th percentile was double the holdout's. Energy distance and coverage are
+computed on subsamples of 2,048 points, but the classifier uses every row and
+tied too, so the subsample cap is not the whole explanation, and we did not
+vary it. Our reading is that an error confined to the top one percent of one
+variable moves a comparison of whole distributions very little. We take from
 this that an evaluation of heavy-tailed microdata should include a statistic
 that looks at the tail directly, with a sampling floor to show how much that
-statistic moves by chance (the floor's own q99 ratio averages 1.10).
-
-Third, the fragility diagnostic is read against the truth and is not to be
-minimized. The target is the held-out data's own exposure to reweighting.
-The one method with far lower exposure (OLS, at factors of 7 to 11 below the
-truth) has it because, as implemented here, its draws do not reach realistic
-tails. On the within-survey task where we ran it, the diagnostic did not
-separate the weighted fit from the unweighted one.
+statistic moves by chance.
 
 \subsection{Limitations}
 \label{sec:limitations}
@@ -169,44 +111,23 @@ separate the weighted fit from the unweighted one.
 pair of surveys. The two differ in their income concepts, in the ASEC's
 topcoding, and in income reference years, which span 2021 to 2024 across the
 pooled vintages. That difference is shared by all methods, and it limits how
-close any candidate can come to the floor. The experiment separates the
-unchained ablation and the unconditional draw from the rest. The differences
-between the estimator and the hot decks are within about one and a half
-floor standard deviations. Scoring one candidate against several surveys at
-once belongs to the harness's own development \citep{ghenis2026popdgp}.
+close any candidate can come to the floor.
 
-\paragraph{Subsampled joint metrics.} Energy distance and coverage run on
-weight-proportional subsamples of 2,048 points per side. The classifier test
-and the tail metrics use all rows.
-
-\paragraph{The extreme tail.} On the population view the full estimator's
-imputed net-worth q99 is 0.70 to 0.77 of the holdout's, and 0.63 to 0.64 on
-the 2025 wave. The shortfall is a limit of the experiment's receivers. With
-\scf{} holdout households as receivers the same fits give 1.05 to 1.11, and
-1.01 to 1.07 on the 2025 wave, and the \cps{} receivers' 99th percentile of
-income is 0.53 to 0.58 of the \scf{}'s (Section~\ref{sec:results-harness}).
-A method that conditions on income will give a \cps{} file a lower 99th
-percentile of net worth than the \scf{}'s. The q99 ratio on this view therefore measures the
+\paragraph{The extreme tail.} On the population view the q99 ratio measures the
 receiver file as well as the method, and it cannot be read as the method's
-error alone.
+error alone. The \cps{} receivers' 99th percentile of income is 0.53 to 0.58 of
+the \scf{}'s (Section~\ref{sec:results-harness}). The hot decks' ratios on this
+view mix that effect with errors of their own.
 
-The hot decks' ratios on this view mix that effect with errors of their
-own. With \scf{} receivers the nearest-neighbour hot deck's ratio is 1.44 to
-1.64 across the two waves, and donor reuse lifts its ratio on the population
-view to 2.85 at production scale on the 2025 wave. The weighted random hot
-deck's ratio is 0.74 to 0.90 with \scf{} receivers.
-
-\paragraph{Baselines as implemented.} The OLS and quantile-regression
-baselines are converted to samplers through a 99-level grid, which truncates
-draws beyond the 1st and 99th conditional percentiles. The \microimpute{}
-forest is run as shipped. It draws each value from a ten-level conditional
-quantile grid, which reaches no further than the 9th and 91st conditional
-percentiles and over-draws those two levels. Its constructor takes no seed,
-so its forest and its sampler run on one fixed internal seed in every cell.
-Its paired-seed dispersion therefore carries no forest noise, and its
-contrasts with the full estimator mix the gate with the sampler. Every
-target of a row is read at the same quantile index, which bears on its joint
-score with four chained targets (AUC 0.817).
+\paragraph{Baselines as implemented.} The 99-level grid of the OLS and
+quantile-regression baselines truncates draws beyond the 1st and 99th
+conditional percentiles. The \microimpute{} forest is run as shipped, and its
+ten-level grid reaches no further than the 9th and 91st
+(Section~\ref{sec:ablations}). Its constructor takes no seed, so its forest and
+its sampler run on one fixed internal seed in every cell. Its paired-seed
+dispersion therefore carries no forest noise, and its contrasts with the full
+estimator mix the gate with the sampler. Every target of a row is read at the
+same quantile index, which bears on its joint score with four chained targets.
 
 The hot decks follow two defaults of the matching package. Where every
 weight is equal, as on the OpenML datasets, the package does not standardize
@@ -217,108 +138,89 @@ has three predictors, most receivers have more than one donor at the
 smallest distance. We did not test how either default changes the results.
 
 \paragraph{Defaults and the choice of tasks.} The comparisons hold shared
-forest backends and default hyperparameters fixed and do not tune each
-method per task. The four ablations are exact controls, and the comparisons
-across method families are defaults against defaults. That comparison is not
-symmetric. The estimator's defaults were set with the 2022 \scf{} results in
-view, and the targets were chosen to exercise its gates and chaining, while
-the baselines were not tuned to these tasks. The 2025 wave is the only
-\scf{} data that no design decision saw.
+forest backends and default hyperparameters fixed and do not tune each method
+per task. The four ablations are exact controls, and the comparisons across
+method families are defaults against defaults, which is not a symmetric
+comparison. The estimator's defaults were set with the 2022 \scf{} results in
+view, and the targets were chosen to exercise its gates and chaining, while the
+baselines were not tuned to these tasks. The 2025 wave is the only \scf{} data
+that no design decision saw.
 
-\paragraph{Gates on common sign classes only.} The gates are tested on
-targets whose sign classes are all common, not on a rare class.
+\paragraph{One resample per forest.} The estimator draws its weighted resample
+once for each forest, and a donor row that the resample leaves out is read by
+no tree (Section~\ref{sec:estimator}). On the \scf{} donor splits the resample
+is expected to keep 51 percent of the distinct donor rows, and 7 percent of
+those above the weighted 99th percentile of net worth, so the upper tail of one
+imputed file depends on the estimator's seed.
 
-\paragraph{One resample per forest.} The estimator draws its weighted
-resample once for each forest, and a donor row that the resample leaves out
-is read by no tree (Section~\ref{sec:estimator}). On the \scf{} donor splits
-the resample is expected to keep 51 percent of the distinct donor rows, and
-7 percent of those above the weighted 99th percentile of net worth. The
-upper tail of one imputed file therefore depends on the estimator's seed. To
-measure that, we held a donor split of the population view's minimal profile
-fixed, imputed onto the same 20,000 \cps{} households, and refitted the
-estimator with twenty seeds, for three donor splits in each wave. The
-imputed 99th percentile of net worth lay more than 25 percent from its
-split's median in 11 of the 120 fits. It did so in none of 120 fits of a
-variant in which each tree samples the donor rows by weight and there is no
-one-off resample. That variant is a diagnostic and not the estimator
-evaluated here. Within a survey its paired classifier AUC
-(Appendix~\ref{app:conditional}) is 0.012 to 0.015 lower than the
-estimator's, and within 0.001 of the unweighted ablation's on two of the
-three survey tasks. The tables of this paper are means over seeds and splits, so
-they do not show the spread across seeds. A single production file carries
-it. The runs are in the paper's repository, with a longer account in
-\texttt{docs/resample-check.md}.
+We refitted the estimator with twenty seeds on a fixed donor split of the
+population view's minimal profile, for three donor splits in each wave. The
+imputed 99th percentile of net worth lay more than 25 percent from its split's
+median in 11 of the 120 fits. It did so in none of 120 fits of a variant in
+which each tree samples the donor rows by weight and there is no one-off
+resample. That variant is a diagnostic and not the estimator evaluated here.
+Within a survey its paired classifier AUC (Appendix~\ref{app:conditional}) is
+0.012 to 0.015 lower than the estimator's, and within 0.001 of the unweighted
+ablation's on two of the three survey tasks. The tables of this paper are means
+over seeds and splits, so they do not show this spread, and a single production
+file carries it (\texttt{docs/resample-check.md} in the paper's repository has
+a longer account).
 
 \paragraph{Dollar basis.} The population view does not put the two surveys'
-incomes on a common dollar basis: the \scf{}'s are in survey-year dollars
-and the ASEC's in each income year's. Re-basing the 2022 donor to 2025
-dollars, with nothing else changed, lowers the full estimator's net-worth
-q90 ratio at production scale from 1.00 to 0.89
-(Appendix~\ref{app:scf2025}), so tail ratios on this view carry that offset.
-On the 2025 wave the q90 ratio is \rep{scale-q90-candidate:2025}, and the
-re-basing accounts for part of that fall. The same re-basing lowers the full
-estimator's q99 ratio from 0.70 to 0.62 in the minimal profile and from 0.77
-to 0.67 at production scale, on every seed. Leaving the two surveys on
-different bases therefore hides part of the shortfall at the top.
+incomes on a common dollar basis. The \scf{}'s are in survey-year dollars and
+the ASEC's in each income year's. Re-basing the 2022 donor to 2025 dollars,
+with nothing else changed, lowers the full estimator's net-worth q90 ratio at
+production scale from 1.00 to 0.89 (Appendix~\ref{app:scf2025}). It lowers the
+q99 ratio from 0.70 to 0.62 in the minimal profile and from 0.77 to 0.67 at
+production scale, on every seed. Leaving the two surveys on different bases
+therefore hides part of the shortfall at the top.
 
-\paragraph{Variation outside the seeds.} Three sources of variation sit
-outside the seed-to-seed spread used throughout. Every \scf{} run uses the
-first of the survey's five implicates and none uses its replicate weights,
-so the spread carries neither imputation nor sampling variance. A pure
-change of dollar units moves the forest-based methods' ten-seed $W_1$ means
-by up to \rep{units:forest-max} percent (Appendix~\ref{app:scf2025}), which
-is the size of some differences read above. And at production scale the full
-estimator's AUC varies more across seeds than any other non-OLS row's (a
-standard deviation of 0.026, and 0.048 on the 2025 wave, against 0.015 or
-less). One seed in each wave accounts for most of that (0.829 and 0.889).
-The cause is the sign gate for net worth, described next.
+\paragraph{Variation outside the seeds.} Three sources of variation sit outside
+the seed-to-seed spread used throughout. Every \scf{} run uses the first of the
+survey's five implicates and none uses its replicate weights, so the spread
+carries neither imputation nor sampling variance. A pure change of dollar units
+moves the forest-based methods' ten-seed $W_1$ means by up to
+\rep{units:forest-max} percent (Appendix~\ref{app:scf2025}), which is the size
+of some differences read above. And at production scale the full estimator's
+AUC varies more across seeds than any other non-OLS row's (a standard deviation
+of 0.026, and 0.048 on the 2025 wave, against 0.015 or less). The cause is the
+sign gate for net worth, described next.
 
-\paragraph{The sign gate for net worth at production scale.} In the
-production-scale profile the estimator's sign gate for net worth fails on
-most donor splits. Its training loss rose on 8 of the ten splits on the 2022
-wave and on 6 on the 2025 wave (Section~\ref{sec:results-harness}). The full
+\paragraph{The sign gate for net worth at production scale.} The full
 estimator's rows of Tables~\ref{tab:harness-scale}
-and~\ref{tab:harness-scale-2025} are what the pinned package produces, and
-they include that failure. Its AUC there is 1.5 and 2.1 points higher than
-with gates that converge. The unweighted ablation's rows include it too, on
-7 and 4 splits, and the unchained ablation's row on one split of the 2022
-wave. We changed no figure. Where a production-scale comparison uses the
-full estimator's AUC, we read the same comparison for the net-worth-derived
-variant, which fits no gate for net worth.
+and~\ref{tab:harness-scale-2025} are what the pinned package produces, and they
+include the failure of its sign gate for net worth on most donor splits
+(Section~\ref{sec:results-harness}). Its AUC there is 1.5 and 2.1 points higher
+than with gates that converge. We changed no figure. Where a production-scale
+comparison uses the full estimator's AUC, we read the same comparison for the
+net-worth-derived variant, which fits no gate for net worth.
 
-The failure is frequent only where net worth is drawn after the items it is
-the sum of, which the production stack does not do. It also occurred on one
-of the twenty production-scale splits of the unchained ablation, which draws
-net worth as a single target on the predictors alone. It did not occur in
-the minimal profile or in the within-survey tasks. We did not check the
-production stack's own gate. The gates that converge are a diagnostic
-variant with two settings of our choosing, and we did not tune them or test
-others.
+The failure is frequent only where net worth is drawn after the items it is the
+sum of, which the production stack does not do. We did not check the production
+stack's own gate. The gates that converge are a diagnostic variant with two
+settings of our choosing, and we did not tune them or test others.
 
-\paragraph{Single imputation.} We evaluate single imputations
-distributionally and do not propagate imputation uncertainty in the
-multiple-imputation sense \citep{rubin1987multiple}. For the population
-statistics that microsimulation consumes, the distributional view is the
-relevant one, but inference from imputed files would require the fuller
-treatment.
+\paragraph{Single imputation.} We evaluate single imputations distributionally
+and do not propagate imputation uncertainty in the multiple-imputation sense
+\citep{rubin1987multiple}. Inference from imputed files would require that
+fuller treatment.
 
 \subsection{Open questions and future work}
 \label{sec:future}
 
 \paragraph{Other splits, and a second test of conditional fit.} The paired
-classifier test of Appendix~\ref{app:conditional} was run with one receiver
-for every four donors. With more
-receivers than donors, every method that draws from donor records must
-repeat them, and the order of the methods on the test may change. We did not
-run that split. A proper score of each method's predictive distribution at
-each receiver row would be a second direct test of conditional fit, and we
-did not run one.
+classifier test of Appendix~\ref{app:conditional} was run with one receiver for
+every four donors. With more receivers than donors, every method that draws
+from donor records must repeat them, and the order of the methods on the test
+may change. We did not run that split. Nor did we run a proper score of each
+method's predictive distribution at each receiver row, which would be a second
+direct test of conditional fit.
 
-\paragraph{Harder tasks.} The survey tasks have three to ten predictors and
-at most four targets, and the donor and receiver are either the same survey
-or two surveys of one population. Tasks with more predictors, more targets,
-and larger differences between donor and receiver would test whether the
-comparison with matching changes.
+\paragraph{Harder tasks.} The survey tasks have three to ten predictors and at
+most four targets, and the donor and receiver are either the same survey or two
+surveys of one population. Tasks with more of each, and larger differences
+between donor and receiver, would test whether the comparison with matching
+changes.
 
 \paragraph{Results we have not explained.} Six results are reported without
 an explanation: the unweighted ablation's lower classifier AUC in all four
@@ -336,5 +238,4 @@ the q90 ratio on the 2025 wave that re-basing does not account for.
 \paragraph{Runs not made.} The subsample cap was not varied, and the fragility
 diagnostic was not run on a cross-survey file, which is the setting that
 motivates it. No run uses the other four \scf{} implicates or the replicate
-weights, and the gates were not tested on a rare sign class. The zero-share
-metric records the size of a miss and not its direction.
+weights, and the gates were not tested on a rare sign class.
